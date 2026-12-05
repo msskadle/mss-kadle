@@ -1241,6 +1241,7 @@ table tbody tr:hover{background:var(--rh-ivory-2);}
     <button class="act-chip" id="mpay-set-loan-btn" style="display:none;" onclick="setLoanForSelectedMpayMember()"><span class="ac-i">🏦</span><span class="ac-t">Set Loan</span><span class="ac-k">ಸಾಲ ಹೊಂದಿಸಿ</span></button>
     <button class="act-chip" id="mpay-bulk-loan-btn" style="display:none;" onclick="openBulkSetLoan()"><span class="ac-i">🏦</span><span class="ac-t">Bulk Loan</span><span class="ac-k">ಹಲವರಿಗೆ ಸಾಲ</span></button>
     <button class="act-chip loan-mgr-mpay" onclick="openBulkRecordPayment()"><span class="ac-i">📋</span><span class="ac-t">Bulk Pay</span><span class="ac-k">ಹಲವರ ಪಾವತಿ</span></button>
+    <button class="act-chip admin-only-mpay" onclick="openBulkReceipts('member')"><span class="ac-i">📑</span><span class="ac-t">All Receipts</span><span class="ac-k">ಎಲ್ಲಾ ರಸೀದಿ (PDF)</span></button>
     <button class="act-chip danger admin-only-mpay" onclick="resetAllMemberPayments()"><span class="ac-i">🗑️</span><span class="ac-t">Reset All</span><span class="ac-k">ಎಲ್ಲಾ ಅಳಿಸಿ</span></button>
     </div>
   </div>
@@ -1587,6 +1588,7 @@ Vinayak Naik, 9880166445, 1990-05-12" style="resize:vertical;font-family:monospa
   <!-- Donations admin tab -->
   <div id="admin-donations" style="display:none;">
     <button type="button" class="btn-post" style="background:#1a3fa0;margin-bottom:.8rem;" onclick="downloadDonationListPdf()">📄 DONATION RECEIVED IN ACCOUNT · ಖಾತೆಗೆ ಸ್ವೀಕರಿಸಿದ ದೇಣಿಗೆ (PDF)</button>
+    <button type="button" class="btn-post" style="background:var(--rh-maroon,#641F2B);margin-bottom:.8rem;" onclick="openBulkReceipts('donation')">📑 ALL DONATION RECEIPTS · ಎಲ್ಲಾ ದೇಣಿಗೆ ರಸೀದಿಗಳು (PDF)</button>
     <!-- Record Donation Received -->
     <div class="card" style="margin-bottom:.8rem;">
       <h4 style="font-size:.88rem;font-weight:800;color:var(--or);margin-bottom:.6rem;">🎁 Record Donation Received · ದೇಣಿಗೆ ದಾಖಲಿಸಿ</h4>
@@ -5918,6 +5920,7 @@ function loadDonationsTab() {
             </div>
             <div style="text-align:right;">
               <div style="font-size:1rem;font-weight:800;color:var(--green);">+${fmtMoney(d.amount)}</div>
+              ${isAdmin ? `<button onclick="printDonationReceipt('${d.id}')" style="margin-top:.3rem;margin-right:.25rem;background:var(--rh-maroon,#641F2B);color:#fff;border:none;padding:.25rem .55rem;border-radius:6px;font-size:.79rem;font-weight:700;cursor:pointer;">🧾 Receipt</button>` : ''}
               ${isAdmin ? `<button onclick="copyDonationDetails('${d.id}')" style="margin-top:.3rem;background:var(--nv);color:#fff;border:none;padding:.25rem .55rem;border-radius:6px;font-size:.79rem;font-weight:700;cursor:pointer;">📋 Copy → Next</button>` : ''}
             </div>
           </div>
@@ -8037,6 +8040,146 @@ function renderLoanProgress(currentLoan, lc) {
   const fill = el.querySelector('.lp-fill');
   requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = pct + '%'; }));
 }
+
+
+// ---- Receipts: one card layout shared by single receipts and the one-shot PDF ----
+function receiptCardHtml(r) {
+  const rows = r.rows.map(([k, v]) => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #eadfc7;font-size:15px;"><span>${k}</span><span>${v}</span></div>`).join('');
+  return `<div style="width:660px;background:#fff;border:1.5px solid #B99553;border-radius:16px;overflow:hidden;font-family:Inter,'Noto Sans Kannada',sans-serif;color:#292524;">
+    <div style="background:#641F2B;color:#fff;padding:14px 18px;border-bottom:3px solid #B99553;">
+      <div style="font-size:19px;font-weight:800;font-family:'Noto Sans Kannada',Inter,sans-serif;">ಶ್ರೀ ಮಹಾಗಣಪತಿ ಸೇವಾ ಸಂಘ (ರಿ.)</div>
+      <div style="font-size:12.5px;color:#e6cf9c;margin-top:2px;">Shree Mahaganapati Seva Sangha (R.), Kadle, Holanagadde, Kumta – 581351</div>
+    </div>
+    <div style="padding:12px 18px 14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <span style="font-weight:800;color:#641F2B;font-size:15px;">${r.title}</span>
+        <span style="font-size:13px;color:#78716C;">No. <b style="color:#292524">${r.no}</b></span>
+      </div>
+      ${rows}
+      <div style="display:flex;justify-content:space-between;padding:9px 0 2px;font-weight:800;color:#641F2B;font-size:18px;"><span>Total · ಒಟ್ಟು</span><span>${r.total}</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:14px;">
+        <div style="font-size:11px;color:#78716C;max-width:380px;">Computer-generated receipt from the association's records · ${new Date().toLocaleDateString('en-IN')}</div>
+        <div style="text-align:center;font-size:12px;color:#78716C;"><div style="width:150px;border-top:1px solid #999;margin-bottom:3px;"></div>Treasurer / Secretary</div>
+      </div>
+    </div>
+  </div>`;
+}
+function memberReceiptData(m, mo) {
+  const h = (m.monthlyHistory || {})[mo] || {};
+  const fee = Number(h.fee || 0), loan = Number(h.loanReturned || 0), fine = Number(h.fine || 0);
+  const label = new Date(mo + '-01').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+  return { sum: fee + loan + fine, card: {
+    title: 'Payment receipt · ಪಾವತಿ ರಸೀದಿ',
+    no: `MSS-${mo.replace('-', '')}-${String(m.id).slice(0, 5).toUpperCase()}`,
+    rows: [['Member · ಸದಸ್ಯರು', `<b>${_esc(m.name)}${m.nameKn ? ' / ' + _esc(m.nameKn) : ''}</b>`], ['Month · ತಿಂಗಳು', label],
+      ['Membership fee · ಶುಲ್ಕ', fmtMoney(fee)], ['Loan repaid · ಸಾಲ ಮರುಪಾವತಿ', fmtMoney(loan)], ['Fine · ದಂಡ', fmtMoney(fine)]],
+    total: fmtMoney(fee + loan + fine) } };
+}
+function donationReceiptData(d) {
+  const reason = (typeof DON_REASONS !== 'undefined' && DON_REASONS[d.reason]) || d.reason || '';
+  return {
+    title: 'Donation receipt · ದೇಣಿಗೆ ರಸೀದಿ',
+    no: `MSS-D-${String(d.date || '').replace(/-/g, '')}-${String(d.id).slice(0, 5).toUpperCase()}`,
+    rows: [['Received from · ದಾನಿ', `<b>${_esc(d.donorName || 'Anonymous')}${d.donorNameKn ? ' / ' + _esc(d.donorNameKn) : ''}</b>`],
+      ['Date · ದಿನಾಂಕ', d.date ? new Date(d.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : ''],
+      ['Towards · ಉದ್ದೇಶ', _esc(reason)]],
+    total: fmtMoney(d.amount) };
+}
+
+// Single donation receipt (same look as the member receipt window)
+window.printDonationReceipt = function(id) {
+  if (!isAdmin) return;
+  const d = (donationsCache || []).find(x => x.id === id);
+  if (!d) { showToast('Donation not found'); return; }
+  const w = window.open('', '_blank');
+  if (!w) { showToast('Allow pop-ups to view the receipt'); return; }
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Donation receipt</title><meta name="viewport" content="width=device-width,initial-scale=1">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;700;800&family=Inter:wght@400;700;800&display=swap" rel="stylesheet">
+  <style>body{background:#FFF8E9;margin:0;padding:1rem;display:flex;flex-direction:column;align-items:center}.wrap{width:100%;max-width:660px;overflow:auto}
+  .btn{margin:1rem auto 0;padding:.7rem 1.4rem;border:none;border-radius:12px;background:#641F2B;color:#fff;font-weight:700}@media print{.btn{display:none}body{background:#fff}}</style></head>
+  <body><div class="wrap">${receiptCardHtml(donationReceiptData(d))}</div><button class="btn" onclick="print()">🖨️ Print / Save PDF</button></body></html>`);
+  w.document.close();
+};
+
+// Admin: pick a month, then download every receipt of that month as ONE PDF
+window.openBulkReceipts = function(kind) {
+  if (!isAdmin) return;
+  let sh = document.getElementById('rcpt-sheet');
+  if (!sh) {
+    sh = document.createElement('div'); sh.id = 'rcpt-sheet';
+    sh.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(41,37,36,.45);display:flex;align-items:flex-end;justify-content:center;';
+    sh.innerHTML = `<div style="width:100%;max-width:520px;background:#fff;border-radius:24px 24px 0 0;border-top:3px solid #B99553;padding:1rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom,0px));">
+      <h3 id="rcpt-h" style="font-size:1.02rem;color:#641F2B;margin:0 0 .3rem;"></h3>
+      <div style="font-size:.78rem;color:#78716C;margin-bottom:.7rem;">One PDF with all receipts of the month (2 per page) · ತಿಂಗಳ ಎಲ್ಲಾ ರಸೀದಿಗಳು ಒಂದೇ PDF ನಲ್ಲಿ</div>
+      <label class="fl">Month · ತಿಂಗಳು</label><input class="li" type="month" id="rcpt-month">
+      <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:.5rem;margin-top:.8rem;">
+        <button class="btn-post" style="margin:0;background:#fff;color:#641F2B;border:1.5px solid #e7dcc6;" onclick="document.getElementById('rcpt-sheet').style.display='none'">Cancel · ರದ್ದು</button>
+        <button class="btn-post" style="margin:0;" id="rcpt-go">📑 Download PDF</button>
+      </div></div>`;
+    sh.addEventListener('click', e => { if (e.target === sh) sh.style.display = 'none'; });
+    document.body.appendChild(sh);
+  }
+  document.getElementById('rcpt-h').textContent = kind === 'donation' ? '📑 All donation receipts · ದೇಣಿಗೆ ರಸೀದಿಗಳು' : '📑 All member receipts · ಸದಸ್ಯರ ರಸೀದಿಗಳು';
+  const mi = document.getElementById('rcpt-month');
+  if (!mi.value) mi.value = new Date().toLocaleDateString('en-CA').slice(0, 7);
+  document.getElementById('rcpt-go').onclick = () => { const mo = mi.value; if (!mo) { showToast('Select month · ತಿಂಗಳು ಆಯ್ಕೆಮಾಡಿ'); return; } sh.style.display = 'none'; downloadBulkReceipts(kind, mo); };
+  sh.style.display = 'flex';
+};
+
+async function downloadBulkReceipts(kind, mo) {
+  if (!isAdmin) return;
+  showLoader(true);
+  let cards = [];
+  try {
+    if (kind === 'donation') {
+      const snap = await getDocs(collection(db, 'donations'));
+      const list = []; snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+      list.filter(d => String(d.date || '').slice(0, 7) === mo && Number(d.amount) > 0)
+        .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.donorName || '').localeCompare(String(b.donorName || '')))
+        .forEach(d => cards.push(donationReceiptData(d)));
+    } else {
+      const snap = await getDocs(collection(db, 'members'));
+      const list = []; snap.forEach(d => { const m = d.data(); if (m.status === 'approved') list.push({ id: d.id, ...m }); });
+      list.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+      list.forEach(m => { const r = memberReceiptData(m, mo); if (r.sum > 0) cards.push(r.card); });
+    }
+  } catch (e) { showLoader(false); showToast('Failed to load records'); return; }
+  const label = new Date(mo + '-01').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+  if (!cards.length) { showLoader(false); showToast(`No ${kind === 'donation' ? 'donations' : 'payments'} recorded in ${label}`); return; }
+  try {
+    await loadPdfLibraries();
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const holder = document.createElement('div');
+    holder.style.cssText = 'position:fixed;left:-100000px;top:0;width:700px;z-index:-1;';
+    document.body.appendChild(holder);
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+    const W = 210, H = 297, M = 12, slotH = (H - M * 2) / 2, boxW = W - M * 2;
+    for (let i = 0; i < cards.length; i++) {
+      holder.innerHTML = receiptCardHtml(cards[i]);
+      const el = holder.firstElementChild;
+      const cv = await html2canvas(el, { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true });
+      const ratio = cv.height / cv.width;
+      let w = boxW, h = w * ratio; if (h > slotH - 8) { h = slotH - 8; w = h / ratio; }
+      if (i > 0 && i % 2 === 0) pdf.addPage('a4', 'portrait');
+      const top = M + (i % 2) * slotH + 4;
+      pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', (W - w) / 2, top, w, h, undefined, 'FAST');
+      if (i % 2 === 0 && i + 1 < cards.length) { pdf.setDrawColor(185, 149, 83); pdf.setLineDashPattern([2, 2], 0); pdf.line(M, M + slotH, W - M, M + slotH); pdf.setLineDashPattern([], 0); }
+    }
+    holder.remove();
+    const name = `${kind === 'donation' ? 'Donation' : 'Member'}_Receipts_${mo}.pdf`;
+    const url = URL.createObjectURL(pdf.output('blob'));
+    const a = document.createElement('a'); a.href = url; a.download = name; a.style.display = 'none';
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
+    showLoader(false);
+    showToast(`✅ ${cards.length} receipts downloaded · ${label}`);
+  } catch (e) {
+    console.error(e); showLoader(false); showToast('PDF could not be generated. Please try again.');
+  }
+}
+window.downloadBulkReceipts = downloadBulkReceipts;
+Object.assign(window, { receiptCardHtml, memberReceiptData, donationReceiptData });
 
 // Member Pay: printable receipt for one month (read-only)
 window.printReceipt = function(uid, mo) {
