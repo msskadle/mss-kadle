@@ -3,6 +3,7 @@
 <head>
 
 <meta charset="UTF-8">
+<meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#641F2B">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -993,6 +994,14 @@ table tbody tr:hover{background:var(--rh-ivory-2);}
   #s-home .hero .greet-name .gn-txt,#s-home .hero .greet-name .gn-hand,#s-home .hero .hero-tagline .tw,#login-screen .login-tagline .tw{animation:none!important;opacity:1!important;}
 }
 
+
+.att-list{display:flex;flex-direction:column;gap:.4rem;}
+.att-chip{display:flex;align-items:center;gap:.55rem;width:100%;text-align:left;background:var(--rh-ivory,#FFF8E9);border:1px solid var(--rh-line,#eadfc7);border-radius:12px;padding:.55rem .7rem;font:inherit;color:var(--rh-text,#292524);cursor:pointer;min-height:44px;}
+.att-chip .ai{font-size:1.25rem;flex-shrink:0;}
+.att-chip .an{flex:1;min-width:0;font-weight:700;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.att-chip .as{font-size:.74rem;color:var(--rh-sub,#78716C);flex-shrink:0;}
+.att-chip .ad{font-size:.78rem;font-weight:800;color:var(--rh-maroon,#641F2B);flex-shrink:0;}
+.att-chip .ax{background:#fdecea;color:#B42318;border:none;border-radius:8px;width:32px;height:32px;font-weight:800;cursor:pointer;flex-shrink:0;}
 </style>
 </head>
 <body>
@@ -1516,6 +1525,9 @@ Vinayak Naik, 9880166445, 1990-05-12" style="resize:vertical;font-family:monospa
         <button type="button" id="a-img-remove" style="display:none;background:#fdecea;color:var(--red);border:none;padding:.6rem .9rem;border-radius:8px;font-weight:700;font-size:.83rem;cursor:pointer;" onclick="removeAnnImage()">Remove</button>
       </div>
       <div id="a-img-preview" style="display:none;margin-bottom:.5rem;"></div>
+      <label class="fl">Documents (optional) · ದಾಖಲೆಗಳು — PDF, Word, Excel, photo… (up to 5 files, 5 MB each)</label>
+      <button type="button" class="btn-post" style="background:var(--nv);padding:.6rem .9rem;margin-bottom:.4rem;" onclick="pickAnnFiles()">📎 Attach document · ದಾಖಲೆ ಸೇರಿಸಿ</button>
+      <div id="a-files" class="att-list" style="margin-bottom:.5rem;"></div>
       <button class="btn-post" onclick="postAnn()">📢 POST · ಪ್ರಕಟಿಸಿ</button>
       <div class="bc-row">
         <button type="button" class="btn-post bc-wa" onclick="annFormWhatsApp()">🟢 Send on WhatsApp</button>
@@ -2240,7 +2252,7 @@ async function getCloudCallable(name) {
   }
   const { mod, fns } = await _cloudFnsPromise;
   const callable = mod.httpsCallable(fns, name);
-  if (['logActivity', 'getActivityLog', 'rotateMyVoterCode', 'syncMemberPhones', 'linkMyPhone', 'recordFailedLogin', 'resetFailedLogin'].includes(name)) return callable;
+  if (['logActivity', 'getActivityLog', 'rotateMyVoterCode', 'syncMemberPhones', 'linkMyPhone', 'recordFailedLogin', 'resetFailedLogin', 'uploadAnnFile', 'getAnnFile'].includes(name)) return callable;
   return async (data) => {
     const res = await callable(data);
     const d = data || {};
@@ -3759,6 +3771,7 @@ function listenAnnouncements() {
           <div class="ann-t-en">${a.titleEn || ''}</div>
           <div class="ann-b">${a.body || ''}</div>
           ${a.image ? annImgTag(a, 'width:100%;border-radius:10px;margin-top:.5rem;') : ''}
+          ${annAttachHtml(a)}
           <div class="ann-time">🕐 ${fmtDateTime(a.createdAt)}</div>
         </div>`;
       }).join('');
@@ -3775,6 +3788,7 @@ function listenAnnouncements() {
             <div class="ipop-tkn">${a.titleKn || ''}</div>
             <div class="ipop-ten">${a.titleEn || ''}</div>
             <div class="ipop-body">${a.body || ''}</div>
+            ${annAttachHtml(a)}
           </div>`).join('');
         if (!sessionStorage.getItem('pop_shown')) {
           setTimeout(() => document.getElementById('ipop').classList.add('open'), 800);
@@ -3915,6 +3929,91 @@ window.deleteAnnTemplate = async function() {
   }
 };
 
+
+// ---- Announcement documents (any file) ----
+let annFiles = [];   // [{file}]
+const ANN_MAX_FILES = 5, ANN_MAX_SIZE = 5 * 1024 * 1024;
+function fmtSize(n) { n = Number(n) || 0; return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+function fileIcon(name, type) {
+  const e = String(name || '').split('.').pop().toLowerCase(); type = String(type || '');
+  if (e === 'pdf' || type.includes('pdf')) return '📕';
+  if (['doc', 'docx', 'odt', 'rtf', 'txt'].includes(e)) return '📘';
+  if (['xls', 'xlsx', 'csv', 'ods'].includes(e)) return '📗';
+  if (['ppt', 'pptx', 'odp'].includes(e)) return '📙';
+  if (type.startsWith('image/')) return '🖼️';
+  if (type.startsWith('audio/')) return '🎵';
+  if (type.startsWith('video/')) return '🎬';
+  if (['zip', 'rar', '7z'].includes(e)) return '🗜️';
+  return '📄';
+}
+function renderAnnFiles() {
+  const box = document.getElementById('a-files'); if (!box) return;
+  box.innerHTML = annFiles.map((f, i) => `<div class="att-chip" style="cursor:default"><span class="ai">${fileIcon(f.name, f.type)}</span><span class="an">${_esc(f.name)}</span><span class="as">${fmtSize(f.size)}</span><button type="button" class="ax" aria-label="Remove" onclick="removeAnnFile(${i})">✕</button></div>`).join('');
+}
+window.pickAnnFiles = function() {
+  const input = document.createElement('input');
+  input.type = 'file'; input.multiple = true;
+  input.style.cssText = 'position:fixed;left:-9999px;opacity:0';
+  document.body.appendChild(input);
+  input.onchange = () => {
+    const list = Array.from(input.files || []);
+    for (const f of list) {
+      if (annFiles.length >= ANN_MAX_FILES) { showToast('Maximum 5 documents · ಗರಿಷ್ಠ 5 ದಾಖಲೆಗಳು'); break; }
+      if (f.size > ANN_MAX_SIZE) { showToast(`${f.name}: larger than 5 MB · 5 MB ಗಿಂತ ದೊಡ್ಡದು`); continue; }
+      if (!f.size) continue;
+      annFiles.push(f);
+    }
+    renderAnnFiles();
+    try { document.body.removeChild(input); } catch (e) {}
+  };
+  input.click();
+};
+window.removeAnnFile = function(i) { annFiles.splice(i, 1); renderAnnFiles(); };
+function readAsBase64(file) {
+  return new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = bad; r.readAsDataURL(file); });
+}
+async function uploadAnnFiles() {
+  const out = [];
+  if (!annFiles.length) return out;
+  const fn = await getCloudCallable('uploadAnnFile');
+  for (let i = 0; i < annFiles.length; i++) {
+    const f = annFiles[i];
+    showToast(`Uploading ${i + 1}/${annFiles.length}: ${f.name} · ಅಪ್‌ಲೋಡ್`);
+    const res = await fn({ name: f.name, type: f.type || 'application/octet-stream', data: await readAsBase64(f) });
+    out.push(res.data);
+  }
+  return out;
+}
+function annAttachHtml(a) {
+  const list = Array.isArray(a.attachments) ? a.attachments : [];
+  if (!list.length) return '';
+  return `<div class="att-list" style="margin-top:.55rem;">${list.map(f => `<button type="button" class="att-chip" onclick="event.stopPropagation();openAnnFile('${_esc(f.id)}')"><span class="ai">${fileIcon(f.name, f.type)}</span><span class="an">${_esc(f.name)}</span><span class="as">${fmtSize(f.size)}</span><span class="ad">⬇ Open</span></button>`).join('')}</div>`;
+}
+window.annAttachHtml = annAttachHtml;
+const _annFileCache = {};
+window.openAnnFile = async function(id) {
+  showLoader(true);
+  try {
+    let f = _annFileCache[id];
+    if (!f) {
+      const fn = await getCloudCallable('getAnnFile');
+      const r = (await fn({ id })).data;
+      const bin = atob(r.data); const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      f = _annFileCache[id] = { name: r.name, blob: new Blob([bytes], { type: r.type || 'application/octet-stream' }) };
+    }
+    const url = URL.createObjectURL(f.blob);
+    const a = document.createElement('a'); a.href = url; a.download = f.name; a.style.display = 'none';
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 4000);
+    showLoader(false);
+    showToast('⬇ ' + f.name);
+  } catch (e) {
+    showLoader(false); console.warn(e);
+    showToast(e && e.code === 'functions/not-found' ? 'This document was removed · ದಾಖಲೆ ಅಳಿಸಲಾಗಿದೆ' : 'Could not open document · ತೆರೆಯಲಾಗಲಿಲ್ಲ');
+  }
+};
+
 window.postAnn = function() {
   const tkn = document.getElementById('a-tkn').value.trim();
   const ten = document.getElementById('a-ten').value.trim();
@@ -3923,10 +4022,12 @@ window.postAnn = function() {
   if (!tkn || !ten) { showToast('Please fill title fields · ಶೀರ್ಷಿಕೆ ನಮೂದಿಸಿ'); return; }
   if (!canAnnounce) { showToast('Not allowed · ಅನುಮತಿ ಇಲ್ಲ'); return; }
   showLoader(true);
-  const data = { titleKn: tkn, titleEn: ten, body, image: annImageData || null, validUntil: validUntil || null };
-  const write = isAdmin
-    ? addDoc(collection(db, 'announcements'), { ...data, postedByUid: currentUser.uid, postedByName: currentProfile.name, createdAt: serverTimestamp() })
-    : getCloudCallable('publishAnnouncement').then(fn => fn({ action: 'create', ...data }));
+  const write = uploadAnnFiles().then(attachments => {
+    const data = { titleKn: tkn, titleEn: ten, body, image: annImageData || null, validUntil: validUntil || null, attachments };
+    return isAdmin
+      ? addDoc(collection(db, 'announcements'), { ...data, postedByUid: currentUser.uid, postedByName: currentProfile.name, createdAt: serverTimestamp() })
+      : getCloudCallable('publishAnnouncement').then(fn => fn({ action: 'create', ...data }));
+  });
   write.then(() => {
     showLoader(false);
     document.getElementById('a-tkn').value = '';
@@ -3934,6 +4035,7 @@ window.postAnn = function() {
     document.getElementById('a-body').value = '';
     document.getElementById('a-valid-until').value = '';
     removeAnnImage();
+    annFiles = []; renderAnnFiles();
     showToast('✅ Posted! · ಪ್ರಕಟಿಸಲಾಗಿದೆ');
     listenAdminAnn();
   }).catch(e => { showLoader(false); console.warn(e); showToast('Failed to post' + (e && e.code ? ' (' + e.code + ')' : '')); });
@@ -3961,6 +4063,7 @@ function listenAdminAnn() {
             <div style="font-size:.83rem;color:var(--sub);font-style:italic;">${a.titleKn || ''}</div>
             ${a.body ? `<div style="font-size:.82rem;color:var(--sub);margin-top:.2rem;">${a.body}</div>` : ''}
             ${a.image ? annImgTag(a, 'max-width:100%;max-height:120px;border-radius:8px;margin-top:.4rem;display:block;') : ''}
+            ${annAttachHtml(a)}
             <div style="font-size:.79rem;color:var(--sub);margin-top:.3rem;">
               🕐 ${fmtDateTime(a.createdAt)}
               ${a.validUntil ? ` · ${expired ? '⛔ Expired' : '✅ Valid until'} ${a.validUntil}` : ' · No expiry'}
@@ -7996,6 +8099,7 @@ function renderHomeAnn(items) {
         <b class="kn">${_esc(a.titleKn || a.titleEn)}</b>
         ${a.titleEn && a.titleKn ? `<small>${_esc(a.titleEn)}</small>` : ''}
         <small>${_esc(a.body || '')}</small>
+        ${(a.attachments || []).length ? `<small style="font-weight:700;color:var(--rh-maroon,#641F2B)">📎 ${(a.attachments || []).length} document${(a.attachments || []).length > 1 ? 's' : ''} attached</small>` : ''}
         <div class="ha-t">🕐 ${typeof fmtDateTime === 'function' ? fmtDateTime(a.createdAt) : ''}</div>
       </div>
     </div>`).join('') + (items.length > 2 ? `<span class="see-all" onclick="goTab('announcements')">See all ${items.length} · ಎಲ್ಲವೂ ›</span>` : '');

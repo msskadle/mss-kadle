@@ -278,8 +278,11 @@ exports.publishAnnouncement = functions.https.onCall(async (data, context) => {
   if (!titleKn || !titleEn) throw new functions.https.HttpsError('invalid-argument', 'Titles are required.');
   const image = data.image && String(data.image).startsWith('data:image/') ? String(data.image).slice(0, 900000) : null;
   const validUntil = /^\d{4}-\d{2}-\d{2}$/.test(String(data.validUntil || '')) ? data.validUntil : null;
+  const attachments = Array.isArray(data.attachments) ? data.attachments.slice(0, 5).map(a => ({
+    id: str(a && a.id, 100), name: str(a && a.name, 150), type: str(a && a.type, 100), size: Number(a && a.size) || 0
+  })).filter(a => /^[A-Za-z0-9]+$/.test(a.id)) : [];
   const ref = await db.collection('announcements').add({
-    titleKn, titleEn, body: str(data.body, 4000), image, validUntil,
+    titleKn, titleEn, body: str(data.body, 4000), image, validUntil, attachments,
     postedByUid: uid, postedByName: m.name || '', postedByRole: isAdmin ? 'admin' : 'secretary',
     createdAt: admin.firestore.FieldValue.serverTimestamp()
   });
@@ -329,4 +332,62 @@ exports.getActivityLog = functions.https.onCall(async (data, context) => {
     return { at: a.at ? a.at.toDate().toISOString() : a.clientAt, byName: a.byName, byRoles: a.byRoles, op: a.op, path: a.path, summary: a.summary };
   });
   return { items };
+});
+
+
+// ---- Announcement attachments (any document: PDF, Word, Excel, images …) ----
+// Stored in Firestore in small pieces, written/read only through these functions (no extra setup needed).
+const ANN_FILE_MAX = 5 * 1024 * 1024;   // 5 MB per file
+const ANN_CHUNK = 700000;               // characters of base64 per piece
+async function annRoles(uid) {
+  const snap = await db.collection('members').doc(uid).get();
+  if (!snap.exists || snap.data().status !== 'approved') throw new functions.https.HttpsError('permission-denied', 'Not an approved member.');
+  const m = snap.data();
+  const roles = Array.isArray(m.roles) && m.roles.length ? m.roles : [m.role || 'member'];
+  return { m, roles };
+}
+exports.uploadAnnFile = functions.runWith({ timeoutSeconds: 120, memory: '512MB' }).https.onCall(async (data, context) => {
+  if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Must be signed in.');
+  const { m, roles } = await annRoles(context.auth.uid);
+  const settings = (await db.collection('settings').doc('association').get()).data() || {};
+  if (!(roles.includes('admin') || (roles.includes('secretary') && settings.secretaryCanAnnounce === true)))
+    throw new functions.https.HttpsError('permission-denied', 'Not allowed to post announcements.');
+  const b64 = String((data && data.data) || '');
+  if (!b64 || !/^[A-Za-z0-9+/=]+$/.test(b64)) throw new functions.https.HttpsError('invalid-argument', 'No file data.');
+  const size = Math.floor(b64.length * 3 / 4);
+  if (size > ANN_FILE_MAX) throw new functions.https.HttpsError('invalid-argument', 'File is larger than 5 MB.');
+  const name = String((data && data.name) || 'document').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 150);
+  const type = String((data && data.type) || 'application/octet-stream').slice(0, 100);
+  const ref = db.collection('annFiles').doc();
+  const parts = Math.ceil(b64.length / ANN_CHUNK);
+  const batch = db.batch();
+  for (let i = 0; i < parts; i++) batch.set(ref.collection('chunks').doc(String(i).padStart(3, '0')), { d: b64.slice(i * ANN_CHUNK, (i + 1) * ANN_CHUNK) });
+  batch.set(ref, { name, type, size, parts, uploadedByUid: context.auth.uid, uploadedByName: m.name || '', createdAt: admin.firestore.FieldValue.serverTimestamp() });
+  await batch.commit();
+  return { id: ref.id, name, type, size };
+});
+exports.getAnnFile = functions.runWith({ timeoutSeconds: 60, memory: '512MB' }).https.onCall(async (data, context) => {
+  if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Must be signed in.');
+  await annRoles(context.auth.uid);
+  const id = String((data && data.id) || '');
+  if (!/^[A-Za-z0-9]+$/.test(id)) throw new functions.https.HttpsError('invalid-argument', 'Bad file id.');
+  const ref = db.collection('annFiles').doc(id);
+  const meta = await ref.get();
+  if (!meta.exists) throw new functions.https.HttpsError('not-found', 'File was removed.');
+  const chunks = await ref.collection('chunks').orderBy(admin.firestore.FieldPath.documentId()).get();
+  return { name: meta.data().name, type: meta.data().type, data: chunks.docs.map(d => d.data().d).join('') };
+});
+// When an announcement is deleted, delete its attached files too
+exports.onAnnouncementDelete = functions.firestore.document('announcements/{id}').onDelete(async (snap) => {
+  const list = (snap.data() || {}).attachments || [];
+  for (const a of list) {
+    if (!a || !/^[A-Za-z0-9]+$/.test(String(a.id || ''))) continue;
+    const ref = db.collection('annFiles').doc(a.id);
+    const chunks = await ref.collection('chunks').get();
+    const batch = db.batch();
+    chunks.forEach(c => batch.delete(c.ref));
+    batch.delete(ref);
+    await batch.commit();
+  }
+  return null;
 });
