@@ -1002,6 +1002,15 @@ table tbody tr:hover{background:var(--rh-ivory-2);}
 .att-chip .as{font-size:.74rem;color:var(--rh-sub,#78716C);flex-shrink:0;}
 .att-chip .ad{font-size:.78rem;font-weight:800;color:var(--rh-maroon,#641F2B);flex-shrink:0;}
 .att-chip .ax{background:#fdecea;color:#B42318;border:none;border-radius:8px;width:32px;height:32px;font-weight:800;cursor:pointer;flex-shrink:0;}
+
+.loan-rcpt{margin:0 1rem .8rem;background:#fff;border:1px solid var(--rh-line,#eadfc7);border-radius:14px;padding:.6rem .75rem;}
+.loan-rcpt .lr-h{font-weight:800;color:var(--rh-maroon,#641F2B);font-size:.86rem;margin-bottom:.35rem;}
+.loan-rcpt .lr-row{display:flex;align-items:center;gap:.4rem;padding:.45rem 0;border-top:1px dashed var(--rh-line,#eadfc7);flex-wrap:wrap;}
+.loan-rcpt .lr-t{flex:1;min-width:150px;display:flex;flex-direction:column;font-size:.82rem;}
+.loan-rcpt .lr-t small{color:var(--rh-sub,#78716C);font-size:.74rem;}
+.loan-rcpt .lr-b{border:none;border-radius:10px;padding:.45rem .7rem;font-weight:700;font-size:.78rem;cursor:pointer;background:var(--rh-maroon,#641F2B);color:#fff;min-height:36px;}
+.loan-rcpt .lr-b.ghost{background:#fff;color:var(--rh-maroon,#641F2B);border:1.5px solid var(--rh-line,#eadfc7);}
+.loan-rcpt .lr-b.ok{background:#315A46;}
 </style>
 </head>
 <body>
@@ -2161,7 +2170,7 @@ function actDescribe(op, path, data, before) {
     if ('closedLoanInterest' in data) parts.push('loan closed');
     if ('status' in data) parts.push(`status → ${data.status}`);
     if ('roles' in data) parts.push(`roles → ${actVal(data.roles)}`);
-    const other = Object.keys(data).filter(k => !['monthlyHistory', 'currentLoan', 'loanStartMonth', 'closedLoanInterest', 'lastLoanClosedMonth', 'status', 'roles', 'role'].includes(k) && !ACT_QUIET_FIELDS.has(k));
+    const other = Object.keys(data).filter(k => !['monthlyHistory', 'currentLoan', 'loanStartMonth', 'closedLoanInterest', 'lastLoanClosedMonth', 'closedLoans', 'status', 'roles', 'role'].includes(k) && !ACT_QUIET_FIELDS.has(k));
     other.slice(0, 8).forEach(k => parts.push(`${k}: ${actVal(data[k])}`));
     if (op === 'delete') return `Member record deleted: ${who}`;
     return `${verb} member ${who}${parts.length ? ' — ' + parts.join('; ') : ''}`;
@@ -3290,12 +3299,73 @@ async function getAllMemberMobiles() {
   return [...set];
 }
 // WhatsApp: opens WhatsApp share — admin picks the members' group (or several chats) and taps send
-window.broadcastWhatsApp = function(text) {
+window.broadcastWhatsApp = function(text, files) {
   if (!canAnnounce) { showToast('Not allowed · ಅನುಮತಿ ಇಲ್ಲ'); return; }
   if (!text || !text.trim()) { showToast('Write the message first · ಸಂದೇಶ ಬರೆಯಿರಿ'); return; }
+  files = (files || []).filter(Boolean);
+  if (files.length) {
+    let ok = false;
+    try { ok = !!(navigator.canShare && navigator.canShare({ files })); } catch (e) {}
+    if (ok) {
+      navigator.share({ files, text }).catch(err => {
+        // Browser needs a fresh tap (e.g. after downloading the files) — ask once more
+        if (err && err.name === 'NotAllowedError') showShareReady(text, files);
+      });
+      return;
+    }
+    showToast('This phone/browser cannot share files — sending text only; attach files in WhatsApp · ಫೈಲ್ ಕೈಯಾರೆ ಸೇರಿಸಿ');
+  }
   if (navigator.share) { navigator.share({ text }).catch(() => {}); return; }
   window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
 };
+function showShareReady(text, files) {
+  let sh = document.getElementById('share-ready');
+  if (!sh) {
+    sh = document.createElement('div'); sh.id = 'share-ready';
+    sh.style.cssText = 'position:fixed;inset:0;z-index:9600;background:rgba(41,37,36,.45);display:flex;align-items:flex-end;justify-content:center;';
+    document.body.appendChild(sh);
+  }
+  sh.innerHTML = `<div style="width:100%;max-width:520px;background:#fff;border-radius:24px 24px 0 0;border-top:3px solid #B99553;padding:1rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom,0px));">
+    <h3 style="font-size:1rem;color:#641F2B;margin:0 0 .3rem;">✅ ${files.length} file${files.length > 1 ? 's' : ''} ready · ಫೈಲ್ ಸಿದ್ಧ</h3>
+    <div style="font-size:.8rem;color:#78716C;margin-bottom:.8rem;">${files.map(f => _esc(f.name)).join(', ')}</div>
+    <button class="btn-post bc-wa" style="margin:0 0 .5rem;" id="share-ready-go">🟢 Share on WhatsApp · ಹಂಚಿಕೊಳ್ಳಿ</button>
+    <button class="btn-post" style="margin:0;background:#fff;color:#641F2B;border:1.5px solid #e7dcc6;" id="share-ready-x">Cancel · ರದ್ದು</button></div>`;
+  sh.style.display = 'flex';
+  sh.querySelector('#share-ready-x').onclick = () => { sh.style.display = 'none'; };
+  sh.querySelector('#share-ready-go').onclick = () => { sh.style.display = 'none'; broadcastWhatsApp(text, files); };
+}
+function dataUrlToFile(dataUrl, name) {
+  const [head, b64] = String(dataUrl).split(',');
+  const type = (head.match(/data:([^;]+)/) || [])[1] || 'image/jpeg';
+  const bin = atob(b64 || ''); const u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return new File([u], name + (type.includes('png') ? '.png' : type.includes('gif') ? '.gif' : '.jpg'), { type });
+}
+async function annShareFiles(a, local) {
+  const out = [];
+  try {
+    if (a.image) {
+      let src = a.image;
+      if (a.auto === 'birthday' && (a.bdayName || a.bdayNameKn) && window.drawBdayCard) src = await window.drawBdayCard(a.image, a.bdayName, a.bdayNameKn);
+      out.push(dataUrlToFile(src, a.auto === 'birthday' ? 'Birthday' : 'Announcement'));
+    }
+  } catch (e) {}
+  if (local) return out.concat(local);
+  for (const f of (a.attachments || [])) {
+    try {
+      let c = _annFileCache[f.id];
+      if (!c) {
+        const fn = await getCloudCallable('getAnnFile');
+        const r = (await fn({ id: f.id })).data;
+        const bin = atob(r.data); const u = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+        c = _annFileCache[f.id] = { name: r.name, blob: new Blob([u], { type: r.type || 'application/octet-stream' }) };
+      }
+      out.push(new File([c.blob], c.name, { type: c.blob.type }));
+    } catch (e) { console.warn('attachment', e); }
+  }
+  return out;
+}
 // SMS: opens the phone's SMS app with every approved member's number + message filled in (sent from admin's SIM)
 window.broadcastSms = async function(text) {
   if (!canAnnounce) { showToast('Not allowed · ಅನುಮತಿ ಇಲ್ಲ'); return; }
@@ -3318,10 +3388,25 @@ function annMessageText(a) {
 function annFormText() {
   return annMessageText({ titleKn: document.getElementById('a-tkn').value.trim(), titleEn: document.getElementById('a-ten').value.trim(), body: document.getElementById('a-body').value.trim(), validUntil: document.getElementById('a-valid-until').value });
 }
-window.annFormWhatsApp = () => { const t = annFormText(); if (t.replace(MSS_SIGN, '').replace(/[📢·\s]/gu, '')) broadcastWhatsApp(t); else showToast('Write the message first · ಸಂದೇಶ ಬರೆಯಿರಿ'); };
+window.annFormWhatsApp = async () => {
+  const t = annFormText();
+  if (!t.replace(MSS_SIGN, '').replace(/[📢·\s]/gu, '')) { showToast('Write the message first · ಸಂದೇಶ ಬರೆಯಿರಿ'); return; }
+  const files = await annShareFiles({ image: annImageData }, annFiles.slice());
+  broadcastWhatsApp(t, files);
+};
 window.annFormSms = () => { const t = annFormText(); if (t.replace(MSS_SIGN, '').replace(/[📢·\s]/gu, '')) broadcastSms(t); else showToast('Write the message first · ಸಂದೇಶ ಬರೆಯಿರಿ'); };
 const _annAdminCache = {};
-window.annItemWhatsApp = id => { const a = _annAdminCache[id]; if (a) broadcastWhatsApp(annMessageText(a)); };
+window.annItemWhatsApp = async id => {
+  const a = _annAdminCache[id]; if (!a) return;
+  const need = (a.attachments || []).length || a.image;
+  if (!need) { broadcastWhatsApp(annMessageText(a)); return; }
+  showLoader(true);
+  let files = [];
+  try { files = await annShareFiles(a); } finally { showLoader(false); }
+  let can = false; try { can = !!(files.length && navigator.canShare && navigator.canShare({ files })); } catch (e) {}
+  if (can && (a.attachments || []).length) showShareReady(annMessageText(a), files);   // files were downloaded: one more tap to share
+  else broadcastWhatsApp(annMessageText(a), files);
+};
 window.annItemSms = id => { const a = _annAdminCache[id]; if (a) broadcastSms(annMessageText(a)); };
 
 let _bdayInfo = null;
@@ -4460,8 +4545,11 @@ function loanClosurePatch(member, history, month) {
   const c = loanCalc({ ...member, monthlyHistory: history });
   if (!c.closed) return {};
   const lastPaid = Object.keys(history).sort().filter(k => Number((history[k] || {}).loanReturned || 0) > 0).pop() || month || ymNow();
+  const rec = { amount: currentLoan, start: c.start, closed: lastPaid, interest: r2(c.interestPaid), repaid: r2(c.returned) };
+  const prevList = Array.isArray(member.closedLoans) ? member.closedLoans : [];
   return { currentLoan: 0, loanStartMonth: null, lastLoanClosedMonth: lastPaid,
-           closedLoanInterest: r2(Number(member.closedLoanInterest || 0) + c.interestPaid) };
+           closedLoanInterest: r2(Number(member.closedLoanInterest || 0) + c.interestPaid),
+           closedLoans: prevList.concat([rec]).slice(-20) };
 }
 // Interest earned by the association from member loans (reducing method) — added on top of the existing figure
 function memberLoanInterestCollected(m) {
@@ -4481,6 +4569,7 @@ function renderMpayTable(profile) {
   const balanceLoan = currentLoan > 0 ? lc.balanceToClose : 0;
   const infoEl = document.getElementById('mpay-loan-info');
   try { renderLoanProgress(currentLoan, lc); } catch (e) {}
+  try { renderLoanReceipts(profile); } catch (e) { console.warn(e); }
   if (infoEl) {
     infoEl.style.display = currentLoan > 0 ? 'block' : 'none';
     if (currentLoan > 0) infoEl.innerHTML =
@@ -8146,6 +8235,93 @@ function renderLoanProgress(currentLoan, lc) {
 }
 
 
+
+// ---- Loan receipts: sanction (when loan is given) and closure (when fully repaid) ----
+function ymLong(ym) { return ym ? new Date(ym + '-01').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) : '—'; }
+function memberNameHtml(m) { return `<b>${_esc(m.name || '')}${m.nameKn ? ' / ' + _esc(m.nameKn) : ''}</b>`; }
+// Closed loans of a member (older closures before this feature are rebuilt from the records)
+function closedLoansOf(m) {
+  const list = Array.isArray(m.closedLoans) ? m.closedLoans.slice() : [];
+  if (!list.length && /^\d{4}-\d{2}$/.test(m.lastLoanClosedMonth || '')) {
+    const h = m.monthlyHistory || {};
+    const months = Object.keys(h).sort().filter(k => k <= m.lastLoanClosedMonth && Number((h[k] || {}).loanReturned || 0) > 0);
+    const repaid = months.reduce((t, k) => t + Number(h[k].loanReturned || 0), 0);
+    const interest = Number(m.closedLoanInterest || 0);
+    if (repaid > 0) list.push({ amount: r2(repaid - interest), start: months.length ? ymAdd(months[0], -1) : '', closed: m.lastLoanClosedMonth, interest: r2(interest), repaid: r2(repaid), rebuilt: true });
+  }
+  return list;
+}
+function loanSanctionData(m, rec) {
+  const P = Number(rec.amount || 0);
+  const r = LOAN_MONTHLY_RATE, n = LOAN_TENURE_MONTHS;
+  const emi = P > 0 ? r2(P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1)) : 0;
+  return {
+    title: 'Loan sanction receipt · ಸಾಲ ಮಂಜೂರು ರಸೀದಿ',
+    no: `MSS-L-${String(rec.start || '').replace('-', '')}-${String(m.id).slice(0, 5).toUpperCase()}`,
+    rows: [['Member · ಸದಸ್ಯರು', memberNameHtml(m)], ['Loan given in · ಸಾಲ ನೀಡಿದ ತಿಂಗಳು', ymLong(rec.start)],
+      ['Interest · ಬಡ್ಡಿ', `${(LOAN_INTEREST_RATE * 100).toFixed(0)}% per year (reducing balance) · ಇಳಿಕೆ ಬಾಕಿ`],
+      ['Period · ಅವಧಿ', `${n} months · ತಿಂಗಳು`], ['Monthly instalment (approx.) · ಮಾಸಿಕ ಕಂತು', fmtMoney(emi)]],
+    totalLabel: 'Loan amount · ಸಾಲದ ಮೊತ್ತ', total: fmtMoney(P),
+    note: 'Interest is charged every month only on the pending amount. The loan can be closed early by paying the pending amount and interest till that month. · ಬಡ್ಡಿಯನ್ನು ಬಾಕಿ ಮೊತ್ತಕ್ಕೆ ಮಾತ್ರ ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತದೆ; ಮುಂಚಿತವಾಗಿ ಮುಕ್ತಾಯಗೊಳಿಸಬಹುದು.',
+    signLabel: 'Treasurer / Secretary · ಸಹಿ' };
+}
+function loanClosureData(m, rec) {
+  return {
+    title: 'Loan closure receipt · ಸಾಲ ಮುಕ್ತಾಯ ರಸೀದಿ',
+    no: `MSS-LC-${String(rec.closed || '').replace('-', '')}-${String(m.id).slice(0, 5).toUpperCase()}`,
+    rows: [['Member · ಸದಸ್ಯರು', memberNameHtml(m)], ['Loan given in · ಸಾಲ ನೀಡಿದ ತಿಂಗಳು', ymLong(rec.start)],
+      ['Loan amount · ಸಾಲದ ಮೊತ್ತ', fmtMoney(rec.amount)], ['Interest paid · ಪಾವತಿಸಿದ ಬಡ್ಡಿ', fmtMoney(rec.interest)],
+      ['Closed in · ಮುಕ್ತಾಯಗೊಂಡ ತಿಂಗಳು', ymLong(rec.closed)], ['Balance pending · ಬಾಕಿ', '<b style="color:#315A46">₹0 — Nil · ಶೂನ್ಯ</b>']],
+    totalLabel: 'Total repaid · ಒಟ್ಟು ಮರುಪಾವತಿ', total: fmtMoney(rec.repaid),
+    note: `✅ This loan is fully repaid and closed. Nothing is due from the member for this loan. · ಈ ಸಾಲವನ್ನು ಸಂಪೂರ್ಣವಾಗಿ ಮರುಪಾವತಿಸಲಾಗಿದೆ; ಯಾವುದೇ ಬಾಕಿ ಇಲ್ಲ.${rec.rebuilt ? '<br><span style="color:#78716C">Prepared from the payment records.</span>' : ''}`,
+    signLabel: 'Treasurer / Secretary · ಸಹಿ' };
+}
+function openReceiptWindow(card, title) {
+  const w = window.open('', '_blank');
+  if (!w) { showToast('Allow pop-ups to view the receipt'); return; }
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title><meta name="viewport" content="width=device-width,initial-scale=1">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;700;800&family=Inter:wght@400;700;800&display=swap" rel="stylesheet">
+  <style>body{background:#FFF8E9;margin:0;padding:1rem;display:flex;flex-direction:column;align-items:center}.wrap{width:100%;max-width:660px;overflow:auto}
+  .btn{margin:1rem auto 0;padding:.7rem 1.4rem;border:none;border-radius:12px;background:#641F2B;color:#fff;font-weight:700}@media print{.btn{display:none}body{background:#fff}}</style></head>
+  <body><div class="wrap">${receiptCardHtml(card)}</div><button class="btn" onclick="print()">🖨️ Print / Save PDF</button></body></html>`);
+  w.document.close();
+}
+function findMemberForReceipt(uid) {
+  const pool = [].concat(typeof mpayMembersCache !== 'undefined' ? mpayMembersCache : [], currentProfile ? [{ id: currentUser.uid, ...currentProfile }] : []);
+  return pool.find(x => x.id === uid) || null;
+}
+// idx = -1 → the running loan; otherwise index in closedLoansOf(m)
+window.printLoanReceipt = function(uid, kind, idx) {
+  const m = findMemberForReceipt(uid);
+  if (!m) { showToast('Member not found'); return; }
+  let rec;
+  if (idx < 0) {
+    if (!(Number(m.currentLoan || 0) > 0)) { showToast('No running loan'); return; }
+    rec = { amount: Number(m.currentLoan), start: loanStartOf(m).ym };
+  } else rec = closedLoansOf(m)[idx];
+  if (!rec) { showToast('Loan record not found'); return; }
+  const card = kind === 'closure' ? loanClosureData(m, rec) : loanSanctionData(m, rec);
+  openReceiptWindow(card, card.no);
+};
+function renderLoanReceipts(profile) {
+  const info = document.getElementById('mpay-loan-info'); if (!info) return;
+  let el = document.getElementById('loan-rcpt');
+  if (!el) { el = document.createElement('div'); el.id = 'loan-rcpt'; el.className = 'loan-rcpt'; info.parentNode.insertBefore(el, info.nextSibling); }
+  const uid = profile.id || (currentUser && currentUser.uid);
+  const items = [];
+  if (Number(profile.currentLoan || 0) > 0) {
+    items.push(`<div class="lr-row"><div class="lr-t"><b>Running loan · ಚಾಲ್ತಿ ಸಾಲ</b><small>${fmtMoney(profile.currentLoan)} · ${ymLabel(loanStartOf(profile).ym)}</small></div>
+      <button type="button" class="lr-b" onclick="printLoanReceipt('${uid}','sanction',-1)">🧾 Sanction</button></div>`);
+  }
+  closedLoansOf(profile).forEach((r, i) => {
+    items.push(`<div class="lr-row"><div class="lr-t"><b>Closed loan · ಮುಕ್ತಾಯ ಸಾಲ ✅</b><small>${fmtMoney(r.amount)} · ${ymLabel(r.start)} → ${ymLabel(r.closed)}</small></div>
+      <button type="button" class="lr-b ghost" onclick="printLoanReceipt('${uid}','sanction',${i})">🧾 Sanction</button>
+      <button type="button" class="lr-b ok" onclick="printLoanReceipt('${uid}','closure',${i})">✅ Closure</button></div>`);
+  });
+  el.style.display = items.length ? 'block' : 'none';
+  el.innerHTML = items.length ? `<div class="lr-h">🧾 Loan receipts · ಸಾಲದ ರಸೀದಿಗಳು</div>${items.reverse().join('')}` : '';
+}
+
 // ---- Receipts: one card layout shared by single receipts and the one-shot PDF ----
 function receiptCardHtml(r) {
   const rows = r.rows.map(([k, v]) => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #eadfc7;font-size:15px;"><span>${k}</span><span>${v}</span></div>`).join('');
@@ -8160,10 +8336,11 @@ function receiptCardHtml(r) {
         <span style="font-size:13px;color:#78716C;">No. <b style="color:#292524">${r.no}</b></span>
       </div>
       ${rows}
-      <div style="display:flex;justify-content:space-between;padding:9px 0 2px;font-weight:800;color:#641F2B;font-size:18px;"><span>Total · ಒಟ್ಟು</span><span>${r.total}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:9px 0 2px;font-weight:800;color:#641F2B;font-size:18px;"><span>${r.totalLabel || 'Total · ಒಟ್ಟು'}</span><span>${r.total}</span></div>
+      ${r.note ? `<div style="margin-top:8px;padding:8px 10px;background:#FFF8E9;border:1px solid #eadfc7;border-radius:10px;font-size:12.5px;line-height:1.5;">${r.note}</div>` : ''}
       <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:14px;">
         <div style="font-size:11px;color:#78716C;max-width:380px;">Computer-generated receipt from the association's records · ${new Date().toLocaleDateString('en-IN')}</div>
-        <div style="text-align:center;font-size:12px;color:#78716C;"><div style="width:150px;border-top:1px solid #999;margin-bottom:3px;"></div>Treasurer / Secretary</div>
+        <div style="text-align:center;font-size:12px;color:#78716C;"><div style="width:150px;border-top:1px solid #999;margin-bottom:3px;"></div>${r.signLabel || 'Treasurer / Secretary'}</div>
       </div>
     </div>
   </div>`;
