@@ -1259,7 +1259,7 @@ table tbody tr:hover{background:var(--rh-ivory-2);}
     <button class="act-chip" id="mpay-set-loan-btn" style="display:none;" onclick="setLoanForSelectedMpayMember()"><span class="ac-i">🏦</span><span class="ac-t">Set Loan</span><span class="ac-k">ಸಾಲ ಹೊಂದಿಸಿ</span></button>
     <button class="act-chip" id="mpay-bulk-loan-btn" style="display:none;" onclick="openBulkSetLoan()"><span class="ac-i">🏦</span><span class="ac-t">Bulk Loan</span><span class="ac-k">ಹಲವರಿಗೆ ಸಾಲ</span></button>
     <button class="act-chip loan-mgr-mpay" onclick="openBulkRecordPayment()"><span class="ac-i">📋</span><span class="ac-t">Bulk Pay</span><span class="ac-k">ಹಲವರ ಪಾವತಿ</span></button>
-    <button class="act-chip admin-only-mpay" onclick="openBulkReceipts('member')"><span class="ac-i">📑</span><span class="ac-t">All Receipts</span><span class="ac-k">ಎಲ್ಲಾ ರಸೀದಿ (PDF)</span></button>
+    <button class="act-chip rcpt-chip" style="display:none" onclick="openBulkReceipts('member')"><span class="ac-i">📑</span><span class="ac-t">All Receipts</span><span class="ac-k">ಎಲ್ಲಾ ರಸೀದಿ (PDF)</span></button>
     <button class="act-chip danger admin-only-mpay" onclick="resetAllMemberPayments()"><span class="ac-i">🗑️</span><span class="ac-t">Reset All</span><span class="ac-k">ಎಲ್ಲಾ ಅಳಿಸಿ</span></button>
     </div>
   </div>
@@ -1505,6 +1505,13 @@ Vinayak Naik, 9880166445, 1990-05-12" style="resize:vertical;font-family:monospa
       <label style="display:flex;align-items:center;gap:.6rem;font-size:.86rem;cursor:pointer;">
         <input type="checkbox" id="perm-sec-ann" style="width:20px;height:20px;" onchange="setSecretaryAnnouncePermission(this.checked)">
         <span>Allow <b>Secretary</b> to post announcements and send WhatsApp/SMS<br><span class="k" style="color:var(--sub);font-size:.8rem;">ಕಾರ್ಯದರ್ಶಿಗೆ ಘೋಷಣೆ ಪ್ರಕಟಿಸಲು ಮತ್ತು WhatsApp/SMS ಕಳುಹಿಸಲು ಅನುಮತಿ</span></span>
+      </label>
+    </div>
+    <div class="card ann-perm-card admin-only-ann">
+      <h4 style="font-size:.88rem;font-weight:800;color:var(--nv);margin-bottom:.4rem;">🧾 Receipts permission · ರಸೀದಿ ಅಧಿಕಾರ</h4>
+      <label style="display:flex;align-items:center;gap:.6rem;font-size:.86rem;cursor:pointer;">
+        <input type="checkbox" id="perm-sec-rcpt" style="width:20px;height:20px;" onchange="setSecretaryReceiptPermission(this.checked)">
+        <span>Allow <b>Secretary</b> to download receipts — all members' monthly receipts (PDF), donation receipts and all donation receipts (PDF)<br><span class="k" style="color:var(--sub);font-size:.8rem;">ಕಾರ್ಯದರ್ಶಿಗೆ ಸದಸ್ಯರ ಮತ್ತು ದೇಣಿಗೆ ರಸೀದಿಗಳನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಲು ಅನುಮತಿ</span></span>
       </label>
     </div>
     <div class="card">
@@ -1785,6 +1792,9 @@ Vinayak Naik, 9880166445, 1990-05-12" style="resize:vertical;font-family:monospa
     </div>
   </div>
 
+  <div id="don-rcpt-bar" style="display:none;margin:0 1rem .8rem;">
+    <button type="button" class="btn-post" style="margin:0;background:var(--rh-maroon,#641F2B);" onclick="openBulkReceipts('donation')">📑 ALL DONATION RECEIPTS · ಎಲ್ಲಾ ದೇಣಿಗೆ ರಸೀದಿಗಳು (PDF)</button>
+  </div>
   <!-- Tabs: Donations / Expenses -->
   <div class="ytabs" style="padding:.3rem .8rem .4rem;">
     <button class="ytab active" id="don-tab-received" onclick="showDonTab('received',this)">🎁 Donations Received</button>
@@ -3250,6 +3260,17 @@ if (document.readyState === 'loading') {
 // ============ BIRTHDAY CHECK ============
 // ============ ANNOUNCE PERMISSION: Admin can let the Secretary publish ============
 let canAnnounce = false, secretaryCanAnnounce = false, unsubAnnPerm = null;
+let secretaryCanReceipts = false;
+function canReceipts() { return isAdmin || (hasRole(currentProfile, 'secretary') && secretaryCanReceipts); }
+window.canReceipts = canReceipts;
+function applyReceiptAccess() {
+  const ok = canReceipts();
+  document.querySelectorAll('.rcpt-chip').forEach(el => el.style.display = ok ? '' : 'none');
+  const bar = document.getElementById('don-rcpt-bar');
+  if (bar) bar.style.display = (ok && !isAdmin) ? 'block' : 'none';   // admin already has it in Admin Panel → Donations
+  const cb = document.getElementById('perm-sec-rcpt'); if (cb) cb.checked = !!secretaryCanReceipts;
+  try { if (document.getElementById('s-donations')?.classList.contains('active')) loadDonationsTab(); } catch (e) {}
+}
 function isSecretaryMe() { return hasRole(currentProfile, 'secretary'); }
 function applyAnnAccess() {
   canAnnounce = isAdmin || (isSecretaryMe() && secretaryCanAnnounce);
@@ -3266,8 +3287,9 @@ function listenAnnPermission() {
   if (unsubAnnPerm) unsubAnnPerm();
   unsubAnnPerm = onSnapshot(doc(db, 'settings', 'association'), snap => {
     secretaryCanAnnounce = !!(snap.exists() && snap.data().secretaryCanAnnounce);
-    applyAnnAccess();
-  }, () => applyAnnAccess());
+    secretaryCanReceipts = !!(snap.exists() && snap.data().secretaryCanReceipts);
+    applyAnnAccess(); applyReceiptAccess();
+  }, () => { applyAnnAccess(); applyReceiptAccess(); });
 }
 window.setSecretaryAnnouncePermission = async function(on) {
   if (!isAdmin) return;
@@ -3275,6 +3297,13 @@ window.setSecretaryAnnouncePermission = async function(on) {
     await setDoc(doc(db, 'settings', 'association'), { secretaryCanAnnounce: !!on, secretaryCanAnnounceBy: currentProfile.name, secretaryCanAnnounceAt: serverTimestamp() }, { merge: true });
     showToast(on ? '✅ Secretary can now publish · ಅನುಮತಿ ನೀಡಲಾಗಿದೆ' : '🔒 Secretary permission removed · ಅನುಮತಿ ತೆಗೆಯಲಾಗಿದೆ');
   } catch (e) { showToast('Failed to save'); const cb = document.getElementById('perm-sec-ann'); if (cb) cb.checked = !on; }
+};
+window.setSecretaryReceiptPermission = async function(on) {
+  if (!isAdmin) return;
+  try {
+    await setDoc(doc(db, 'settings', 'association'), { secretaryCanReceipts: !!on, secretaryCanReceiptsBy: currentProfile.name, secretaryCanReceiptsAt: serverTimestamp() }, { merge: true });
+    showToast(on ? '✅ Secretary can now download receipts · ಅನುಮತಿ ನೀಡಲಾಗಿದೆ' : '🔒 Receipt permission removed · ಅನುಮತಿ ತೆಗೆಯಲಾಗಿದೆ');
+  } catch (e) { showToast('Failed to save'); const cb = document.getElementById('perm-sec-rcpt'); if (cb) cb.checked = !on; }
 };
 window.openAdminPanel = function() {
   const sa = document.getElementById('s-admin'); if (sa) sa.classList.remove('ann-only');
@@ -6112,7 +6141,7 @@ function loadDonationsTab() {
             </div>
             <div style="text-align:right;">
               <div style="font-size:1rem;font-weight:800;color:var(--green);">+${fmtMoney(d.amount)}</div>
-              ${isAdmin ? `<button onclick="printDonationReceipt('${d.id}')" style="margin-top:.3rem;margin-right:.25rem;background:var(--rh-maroon,#641F2B);color:#fff;border:none;padding:.25rem .55rem;border-radius:6px;font-size:.79rem;font-weight:700;cursor:pointer;">🧾 Receipt</button>` : ''}
+              ${canReceipts() ? `<button onclick="printDonationReceipt('${d.id}')" style="margin-top:.3rem;margin-right:.25rem;background:var(--rh-maroon,#641F2B);color:#fff;border:none;padding:.25rem .55rem;border-radius:6px;font-size:.79rem;font-weight:700;cursor:pointer;">🧾 Receipt</button>` : ''}
               ${isAdmin ? `<button onclick="copyDonationDetails('${d.id}')" style="margin-top:.3rem;background:var(--nv);color:#fff;border:none;padding:.25rem .55rem;border-radius:6px;font-size:.79rem;font-weight:700;cursor:pointer;">📋 Copy → Next</button>` : ''}
             </div>
           </div>
@@ -8369,7 +8398,7 @@ function donationReceiptData(d) {
 
 // Single donation receipt (same look as the member receipt window)
 window.printDonationReceipt = function(id) {
-  if (!isAdmin) return;
+  if (!canReceipts()) { showToast('Not allowed · ಅನುಮತಿ ಇಲ್ಲ'); return; }
   const d = (donationsCache || []).find(x => x.id === id);
   if (!d) { showToast('Donation not found'); return; }
   const w = window.open('', '_blank');
@@ -8384,7 +8413,7 @@ window.printDonationReceipt = function(id) {
 
 // Admin: pick a month, then download every receipt of that month as ONE PDF
 window.openBulkReceipts = function(kind) {
-  if (!isAdmin) return;
+  if (!canReceipts()) { showToast('Not allowed · ಅನುಮತಿ ಇಲ್ಲ'); return; }
   let sh = document.getElementById('rcpt-sheet');
   if (!sh) {
     sh = document.createElement('div'); sh.id = 'rcpt-sheet';
@@ -8408,7 +8437,7 @@ window.openBulkReceipts = function(kind) {
 };
 
 async function downloadBulkReceipts(kind, mo) {
-  if (!isAdmin) return;
+  if (!canReceipts()) { showToast('Not allowed · ಅನುಮತಿ ಇಲ್ಲ'); return; }
   showLoader(true);
   let cards = [];
   try {
