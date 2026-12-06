@@ -97,11 +97,12 @@ exports.publicSiteData = functions.https.onRequest(async (req, res) => {
   if (req.method === 'OPTIONS') return res.status(204).send('');
   if (req.method !== 'GET') return res.status(405).send('GET only');
   try {
-    const [g, e, c, w] = await Promise.all([
+    const [g, e, c, w, hb] = await Promise.all([
       db.collection('gallery').orderBy('createdAt', 'desc').limit(MAX_PHOTOS).get(),
       db.collection('countdownEvents').orderBy('order', 'asc').get(),
       db.collection('committee').orderBy('order', 'asc').get(),
       db.collection('settings').doc('website').get(),
+      db.collection('hallBookings').where('status', 'in', ['pending', 'approved']).get().catch(() => null),
     ]);
     // Website pop-up (set by Admin in the app: on/off, expiry date, optional text)
     const ws = w.exists ? w.data() : {};
@@ -124,8 +125,12 @@ exports.publicSiteData = functions.https.onRequest(async (req, res) => {
       const x = d.data();
       return { roleKn: x.roleKn || '', name: x.name || '', order: x.order || 99 };
     });
-    res.set('Cache-Control', 'public, max-age=120');
-    return res.json({ gallery, events, committee, popup });
+    // Hall calendar: only dates and status (no names or numbers are made public)
+    const today = istToday(), hallMap = {};
+    if (hb) hb.docs.forEach(d => { const x = d.data(); (x.dates || []).forEach(dt => { if (dt >= today) hallMap[dt] = (hallMap[dt] === 'booked' || x.status === 'approved') ? 'booked' : 'pending'; }); });
+    const hall = Object.keys(hallMap).sort().map(d => ({ d, s: hallMap[d] }));
+    res.set('Cache-Control', 'public, max-age=60');
+    return res.json({ gallery, events, committee, popup, hall });
   } catch (err) {
     console.error('publicSiteData failed', err);
     return res.status(500).json({ error: 'failed' });
@@ -460,4 +465,253 @@ exports.festivalGreetings = functions.pubsub.schedule('5 7 * * *').timeZone('Asi
   }
   if (Object.keys(next).length) await ref.update(next);
   return null;
+});
+
+
+// ---- Receipt verification: the QR code on every receipt opens this page ----
+// Shows the Sangha's real record for that receipt, so an edited or fake receipt is caught immediately.
+const vEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const vMoney = n => '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+const vYm = ym => { if (!/^\d{4}-\d{2}$/.test(ym || '')) return '—'; const [y, m] = ym.split('-').map(Number); return ['January','February','March','April','May','June','July','August','September','October','November','December'][m - 1] + ' ' + y; };
+const vYmAdd = (ym, k) => { let [y, m] = String(ym).split('-').map(Number); m += k; y += Math.floor((m - 1) / 12); m = ((m - 1) % 12 + 12) % 12 + 1; return `${y}-${String(m).padStart(2, '0')}`; };
+function vClosedLoans(m) {
+  const list = Array.isArray(m.closedLoans) ? m.closedLoans.slice() : [];
+  if (!list.length && /^\d{4}-\d{2}$/.test(m.lastLoanClosedMonth || '')) {
+    const h = m.monthlyHistory || {};
+    const months = Object.keys(h).sort().filter(k => k <= m.lastLoanClosedMonth && Number((h[k] || {}).loanReturned || 0) > 0);
+    const repaid = months.reduce((t, k) => t + Number(h[k].loanReturned || 0), 0);
+    const interest = Number(m.closedLoanInterest || 0);
+    if (repaid > 0) list.push({ amount: Math.round((repaid - interest) * 100) / 100, start: months.length ? vYmAdd(months[0], -1) : '', closed: m.lastLoanClosedMonth, interest, repaid });
+  }
+  return list;
+}
+function vStartOf(m) {
+  if (/^\d{4}-\d{2}$/.test(m.loanStartMonth || '')) return m.loanStartMonth;
+  const h = m.monthlyHistory || {};
+  const after = /^\d{4}-\d{2}$/.test(m.lastLoanClosedMonth || '') ? m.lastLoanClosedMonth : '';
+  const first = Object.keys(h).sort().find(k => k > after && Number((h[k] || {}).loanReturned || 0) > 0);
+  return first ? vYmAdd(first, -1) : '';
+}
+function vPage(status, title, rows, note, no) {
+  const col = status === 'ok' ? '#315A46' : status === 'warn' ? '#B45309' : '#B42318';
+  const icon = status === 'ok' ? '✅' : status === 'warn' ? '⚠️' : '❌';
+  const head = status === 'ok' ? 'Genuine receipt · ನಿಜವಾದ ರಸೀದಿ' : status === 'warn' ? 'Does not match our records · ದಾಖಲೆಗೆ ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ' : 'Not a valid receipt · ಮಾನ್ಯವಲ್ಲದ ರಸೀದಿ';
+  const when = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return `<!DOCTYPE html><html lang="kn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Receipt check · MSS Kadle</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;700;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FFF8E9;font-family:Inter,'Noto Sans Kannada',sans-serif;color:#292524}.w{max-width:520px;margin:0 auto;padding:1rem}
+.h{background:#641F2B;color:#fff;border-radius:18px 18px 0 0;padding:1rem 1.1rem;border-bottom:3px solid #B99553}.h b{display:block;font-size:1.05rem;font-family:'Noto Sans Kannada',Inter,sans-serif}.h small{color:#e6cf9c}
+.c{background:#fff;border:1px solid #eadfc7;border-top:none;border-radius:0 0 18px 18px;padding:1rem 1.1rem}
+.st{display:flex;gap:.7rem;align-items:center;padding:.9rem 1rem;border-radius:14px;background:${col}14;border:1.5px solid ${col};color:${col};font-weight:800;font-size:1.05rem}
+.st .i{font-size:1.8rem}.r{display:flex;justify-content:space-between;gap:1rem;padding:.55rem 0;border-bottom:1px dashed #eadfc7;font-size:.92rem}.r span:last-child{text-align:right;font-weight:700}
+.n{margin-top:.8rem;font-size:.82rem;line-height:1.55;color:#57534e;background:#FFF8E9;border:1px solid #eadfc7;border-radius:12px;padding:.7rem .8rem}.f{text-align:center;color:#78716C;font-size:.75rem;margin-top:1rem}</style></head>
+<body><div class="w"><div class="h"><b>ಶ್ರೀ ಮಹಾಗಣಪತಿ ಸೇವಾ ಸಂಘ (ರಿ.)</b><small>Shree Mahaganapati Seva Sangha (R.), Kadle, Holanagadde, Kumta – 581351</small></div>
+<div class="c"><div class="st"><span class="i">${icon}</span><span>${head}</span></div>
+${title ? `<div style="font-weight:800;color:#641F2B;margin:1rem 0 .3rem">${vEsc(title)}${no ? ` <span style="font-weight:600;color:#78716C;font-size:.85rem">· No. ${vEsc(no)}</span>` : ''}</div>` : ''}
+${rows.map(([k, v]) => `<div class="r"><span>${k}</span><span>${v}</span></div>`).join('')}
+${note ? `<div class="n">${note}</div>` : ''}
+<div class="f">Checked live from the Sangha's records · ${when} IST</div></div></div></body></html>`;
+}
+exports.verifyReceipt = functions.https.onRequest(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.set('X-Robots-Tag', 'noindex');
+  const q = req.query || {};
+  const t = String(q.t || ''), id = String(q.u || q.i || ''), shown = Number(q.a), no = String(q.r || '').slice(0, 40);
+  const bad = msg => res.status(200).send(vPage('bad', '', [], msg || 'This receipt was not issued by the Sangha, or its code is damaged. Please contact the Secretary or Treasurer. · ಈ ರಸೀದಿ ಸಂಘದಿಂದ ನೀಡಿದ್ದಲ್ಲ.', no));
+  if (!/^[A-Za-z0-9_-]{6,64}$/.test(id) || !['p', 'd', 'ls', 'lc'].includes(t)) return bad();
+  try {
+    let title = '', rows = [], total = null, label = '';
+    if (t === 'd') {
+      const s = await db.collection('donations').doc(id).get();
+      if (!s.exists) return bad();
+      const d = s.data();
+      title = 'Donation receipt · ದೇಣಿಗೆ ರಸೀದಿ'; total = Number(d.amount || 0); label = 'Amount · ಮೊತ್ತ';
+      rows = [['Received from · ದಾನಿ', vEsc(d.donorName || 'Anonymous')], ['Date · ದಿನಾಂಕ', vEsc(d.date || '')], ['Towards · ಉದ್ದೇಶ', vEsc(d.reason || '')]];
+    } else {
+      const s = await db.collection('members').doc(id).get();
+      if (!s.exists) return bad();
+      const m = s.data(), name = vEsc(m.name || '') + (m.nameKn ? ' / ' + vEsc(m.nameKn) : '');
+      if (t === 'p') {
+        const mo = String(q.m || ''); const h = (m.monthlyHistory || {})[mo];
+        if (!/^\d{4}-\d{2}$/.test(mo) || !h) return bad();
+        const fee = Number(h.fee || 0), loan = Number(h.loanReturned || 0), fine = Number(h.fine || 0);
+        title = 'Payment receipt · ಪಾವತಿ ರಸೀದಿ'; total = fee + loan + fine; label = 'Total · ಒಟ್ಟು';
+        rows = [['Member · ಸದಸ್ಯರು', name], ['Month · ತಿಂಗಳು', vYm(mo)], ['Membership fee · ಶುಲ್ಕ', vMoney(fee)], ['Loan repaid · ಸಾಲ ಮರುಪಾವತಿ', vMoney(loan)], ['Fine · ದಂಡ', vMoney(fine)]];
+      } else if (t === 'ls') {
+        const st = String(q.s || '');
+        let rec = null;
+        if (Number(m.currentLoan || 0) > 0 && vStartOf(m) === st) rec = { amount: Number(m.currentLoan), start: st, running: true };
+        else rec = vClosedLoans(m).find(x => x.start === st) || null;
+        if (!rec) return bad();
+        title = 'Loan sanction receipt · ಸಾಲ ಮಂಜೂರು ರಸೀದಿ'; total = Number(rec.amount); label = 'Loan amount · ಸಾಲದ ಮೊತ್ತ';
+        rows = [['Member · ಸದಸ್ಯರು', name], ['Loan given in · ಸಾಲ ನೀಡಿದ ತಿಂಗಳು', vYm(st)], ['Status · ಸ್ಥಿತಿ', rec.running ? 'Running · ಚಾಲ್ತಿಯಲ್ಲಿದೆ' : 'Closed · ಮುಕ್ತಾಯಗೊಂಡಿದೆ ✅']];
+      } else {
+        const cm = String(q.c || '');
+        const rec = vClosedLoans(m).find(x => x.closed === cm);
+        if (!rec) return bad();
+        title = 'Loan closure receipt · ಸಾಲ ಮುಕ್ತಾಯ ರಸೀದಿ'; total = Number(rec.repaid); label = 'Total repaid · ಒಟ್ಟು ಮರುಪಾವತಿ';
+        rows = [['Member · ಸದಸ್ಯರು', name], ['Loan amount · ಸಾಲದ ಮೊತ್ತ', vMoney(rec.amount)], ['Loan given in · ಸಾಲ ನೀಡಿದ ತಿಂಗಳು', vYm(rec.start)], ['Closed in · ಮುಕ್ತಾಯ', vYm(rec.closed)], ['Balance pending · ಬಾಕಿ', '₹0 — Nil · ಶೂನ್ಯ']];
+      }
+    }
+    rows.push([label + ' (as per records)', vMoney(total)]);
+    if (Number.isFinite(shown) && Math.abs(shown - total) >= 1) {
+      rows.push(['Amount printed on this receipt', `<span style="color:#B42318">${vMoney(shown)}</span>`]);
+      return res.status(200).send(vPage('warn', title, rows, `The amount on this receipt (<b>${vMoney(shown)}</b>) is different from the Sangha's record (<b>${vMoney(total)}</b>). The receipt may have been altered, or the entry was corrected later. Please contact the Treasurer or Secretary. · ರಸೀದಿಯ ಮೊತ್ತ ಸಂಘದ ದಾಖಲೆಗೆ ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.`, no));
+    }
+    return res.status(200).send(vPage('ok', title, rows, 'This receipt matches the Sangha\'s records. · ಈ ರಸೀದಿ ಸಂಘದ ದಾಖಲೆಯೊಂದಿಗೆ ಹೊಂದಿಕೆಯಾಗುತ್ತದೆ.', no));
+  } catch (e) {
+    console.error('verifyReceipt', e);
+    return res.status(500).send(vPage('warn', '', [], 'Could not check right now. Please try again in a minute.', no));
+  }
+});
+
+
+// ---- Hall booking (Shree Mahaganapati Sanskriti Mandira) ----
+// Website visitors send a request → dates are blocked as "requested" on the public calendar →
+// Admin / Secretary / Treasurer get an SMS (if an SMS key is set) and see it in the app (Admin Panel → Hall).
+function istToday() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); }
+function dateRange(from, to) {
+  const out = []; let d = new Date(from + 'T00:00:00Z'); const end = new Date(to + 'T00:00:00Z');
+  while (d <= end && out.length < 31) { out.push(d.toISOString().slice(0, 10)); d = new Date(d.getTime() + 864e5); }
+  return out;
+}
+const HALL_PURPOSES = ['Marriage', 'Engagement', 'Naming ceremony', 'Birthday', 'Upanayana', 'Religious function', 'Meeting', 'Other'];
+const hallStr = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').trim().slice(0, n);
+async function hallStaffMobiles() {
+  const snap = await db.collection('members').where('status', '==', 'approved').get();
+  const set = new Set();
+  snap.forEach(d => {
+    const m = d.data(), roles = Array.isArray(m.roles) && m.roles.length ? m.roles : [m.role || 'member'];
+    if (roles.some(r => ['admin', 'secretary', 'treasurer'].includes(r))) {
+      const mob = String(m.mobile || '').replace(/\D/g, '').slice(-10);
+      if (/^[6-9]\d{9}$/.test(mob)) set.add(mob);
+    }
+  });
+  return [...set];
+}
+// SMS through Fast2SMS — only if FAST2SMS_KEY is set in functions/.env (otherwise skipped; the app still shows the request)
+async function sendStaffSms(text) {
+  const key = process.env.FAST2SMS_KEY;
+  if (!key) { console.log('SMS skipped: FAST2SMS_KEY not set'); return { sent: false, reason: 'no-key' }; }
+  const numbers = await hallStaffMobiles();
+  if (!numbers.length) return { sent: false, reason: 'no-numbers' };
+  try {
+    const r = await fetch('https://www.fast2sms.com/dev/bulkV2', {
+      method: 'POST', headers: { authorization: key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ route: process.env.FAST2SMS_ROUTE || 'q', message: text, flash: 0, numbers: numbers.join(',') })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!j.return) console.warn('Fast2SMS', r.status, JSON.stringify(j).slice(0, 300));
+    return { sent: !!j.return, count: numbers.length };
+  } catch (e) { console.error('SMS failed', e); return { sent: false, reason: 'error' }; }
+}
+function fmtRange(from, to) {
+  const f = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return from === to ? f(from) : `${f(from)} - ${f(to)}`;
+}
+async function hallConflicts(tx, dates, exceptId, onlyApproved) {
+  const q = db.collection('hallBookings').where('dates', 'array-contains-any', dates.slice(0, 30));
+  const snap = tx ? await tx.get(q) : await q.get();
+  return snap.docs.filter(d => d.id !== exceptId && (onlyApproved ? d.data().status === 'approved' : ['pending', 'approved'].includes(d.data().status)))
+    .map(d => d.data().dates || []).flat().filter(x => dates.includes(x));
+}
+
+exports.hallBookingRequest = functions.https.onRequest(async (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  res.set('Access-Control-Allow-Methods', 'POST');
+  res.set('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') return res.status(204).send('');
+  if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'POST only' });
+  try {
+    const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    if (b.website) return res.json({ ok: true });                       // hidden spam trap
+    const name = hallStr(b.name, 80), mobile = String(b.mobile || '').replace(/\D/g, '').slice(-10);
+    const from = String(b.from || ''), to = String(b.to || b.from || '');
+    const purpose = HALL_PURPOSES.includes(b.purpose) ? b.purpose : 'Other';
+    const guests = Math.max(0, Math.min(5000, parseInt(b.guests, 10) || 0));
+    const message = hallStr(b.message, 500);
+    const today = istToday();
+    const maxDay = new Date(Date.now() + 400 * 864e5).toISOString().slice(0, 10);
+    if (name.length < 2) return res.status(400).json({ ok: false, error: 'name' });
+    if (!/^[6-9]\d{9}$/.test(mobile)) return res.status(400).json({ ok: false, error: 'mobile' });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from < today || to < from || to > maxDay)
+      return res.status(400).json({ ok: false, error: 'dates' });
+    const dates = dateRange(from, to);
+    if (dates.length > 7) return res.status(400).json({ ok: false, error: 'too-long' });
+    const pendingSame = await db.collection('hallBookings').where('mobile', '==', mobile).where('status', '==', 'pending').get();
+    if (pendingSame.size >= 3) return res.status(429).json({ ok: false, error: 'too-many' });
+    const ip = String(req.headers['x-forwarded-for'] || req.ip || '').split(',')[0].trim().slice(0, 64);
+    if (ip) { const byIp = await db.collection('hallBookings').where('ip', '==', ip).where('status', '==', 'pending').get(); if (byIp.size >= 3) return res.status(429).json({ ok: false, error: 'too-many' }); }
+    const ref = db.collection('hallBookings').doc();
+    const clash = await db.runTransaction(async tx => {
+      const c = await hallConflicts(tx, dates);
+      if (c.length) return c;
+      tx.set(ref, { name, mobile, from, to, dates, purpose, guests, message, status: 'pending', source: 'website', ip,
+        createdAt: admin.firestore.FieldValue.serverTimestamp() });
+      return [];
+    });
+    if (clash.length) return res.status(409).json({ ok: false, error: 'taken', dates: [...new Set(clash)].sort() });
+    const sms = await sendStaffSms(`MSS Kadle hall request: ${fmtRange(from, to)}, ${purpose}, ${name.slice(0, 24)} ${mobile}. Open app > Home > Hall bookings.`.slice(0, 160));
+    await ref.update({ smsSent: !!sms.sent }).catch(() => {});
+    return res.json({ ok: true, id: ref.id });
+  } catch (e) {
+    console.error('hallBookingRequest', e);
+    return res.status(500).json({ ok: false, error: 'server' });
+  }
+});
+
+// App: Admin / Secretary / Treasurer list and manage hall bookings
+exports.hallBookings = functions.https.onCall(async (data, context) => {
+  if (!context.auth) throw new functions.https.HttpsError('unauthenticated', 'Must be signed in.');
+  const me = await db.collection('members').doc(context.auth.uid).get();
+  const m = me.exists ? me.data() : {};
+  const roles = Array.isArray(m.roles) && m.roles.length ? m.roles : [m.role || 'member'];
+  if (m.status !== 'approved' || !roles.some(r => ['admin', 'secretary', 'treasurer'].includes(r)))
+    throw new functions.https.HttpsError('permission-denied', 'Only Admin, Secretary or Treasurer.');
+  const action = String((data && data.action) || 'list');
+  const by = m.name || '';
+  if (action === 'list') {
+    const since = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
+    const snap = await db.collection('hallBookings').where('to', '>=', since).get();
+    const list = snap.docs.map(d => { const x = d.data(); return { id: d.id, name: x.name, mobile: x.mobile, from: x.from, to: x.to, purpose: x.purpose, guests: x.guests || 0,
+      message: x.message || '', status: x.status, source: x.source || '', smsSent: !!x.smsSent, decidedBy: x.decidedBy || '', note: x.note || '',
+      createdAt: x.createdAt && x.createdAt.toDate ? x.createdAt.toDate().toISOString() : '' }; });
+    list.sort((a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1) || String(a.from).localeCompare(String(b.from)));
+    return { list, smsOn: !!process.env.FAST2SMS_KEY };
+  }
+  if (action === 'create') {   // booking taken by phone / in person → block the dates directly
+    const name = hallStr(data.name, 80), mobile = String(data.mobile || '').replace(/\D/g, '').slice(-10);
+    const from = String(data.from || ''), to = String(data.to || data.from || '');
+    if (name.length < 2 || !/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || to < from)
+      throw new functions.https.HttpsError('invalid-argument', 'Check name and dates.');
+    const dates = dateRange(from, to);
+    if (dates.length > 15) throw new functions.https.HttpsError('invalid-argument', 'Maximum 15 days.');
+    const ref = db.collection('hallBookings').doc();
+    const clash = await db.runTransaction(async tx => {
+      const c = await hallConflicts(tx, dates);
+      if (c.length) return c;
+      tx.set(ref, { name, mobile, from, to, dates, purpose: HALL_PURPOSES.includes(data.purpose) ? data.purpose : 'Other', guests: Math.max(0, parseInt(data.guests, 10) || 0),
+        message: hallStr(data.message, 500), status: 'approved', source: 'app', decidedBy: by, decidedAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: admin.firestore.FieldValue.serverTimestamp() });
+      return [];
+    });
+    if (clash.length) throw new functions.https.HttpsError('already-exists', 'Already booked/requested: ' + [...new Set(clash)].sort().join(', '));
+    return { ok: true, id: ref.id };
+  }
+  const id = String((data && data.id) || '');
+  if (!/^[A-Za-z0-9]+$/.test(id)) throw new functions.https.HttpsError('invalid-argument', 'Bad id.');
+  const ref = db.collection('hallBookings').doc(id);
+  const next = { approve: 'approved', reject: 'rejected', cancel: 'cancelled' }[action];
+  if (!next) throw new functions.https.HttpsError('invalid-argument', 'Unknown action.');
+  await db.runTransaction(async tx => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new functions.https.HttpsError('not-found', 'Booking not found.');
+    if (next === 'approved') {
+      const c = await hallConflicts(tx, snap.data().dates || [], id, true);
+      if (c.length) throw new functions.https.HttpsError('already-exists', 'Another booking is already approved on ' + [...new Set(c)].sort().join(', '));
+    }
+    tx.update(ref, { status: next, decidedBy: by, note: hallStr(data.note, 300), decidedAt: admin.firestore.FieldValue.serverTimestamp() });
+  });
+  return { ok: true };
 });
