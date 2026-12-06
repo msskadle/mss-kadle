@@ -391,3 +391,73 @@ exports.onAnnouncementDelete = functions.firestore.document('announcements/{id}'
   }
   return null;
 });
+
+
+// ---- Festival greetings: posted automatically at 7 AM on the date the Admin set ----
+// (The app draws the themed card from the "festival" key; the server only posts the announcement.)
+const FESTIVALS = {
+  newyear:      { kn: 'ಹೊಸ ವರ್ಷದ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy New Year', fixed: '01-01', def: '2027-01-01',
+                  l1: 'ಹೊಸ ವರ್ಷ ನಿಮ್ಮ ಬಾಳಿಗೆ ಹೊಸ ಬೆಳಕು ತರಲಿ', l2: 'May the new year bring health, happiness and success.',
+                  th: { bg: ['#1b1446', '#3a1d6e'], ink: '#ffffff', accent: '#F5C451', sub: '#e9dcff', band: '#F5C451' }, motif: 'fireworks' },
+  sankranti:    { kn: 'ಮಕರ ಸಂಕ್ರಾಂತಿಯ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy Makara Sankranti', def: '2027-01-15',
+                  l1: 'ಎಳ್ಳು-ಬೆಲ್ಲ ತಿಂದು ಒಳ್ಳೆಯ ಮಾತಾಡೋಣ', l2: 'May the harvest festival fill your home with sweetness and joy.',
+                  th: { bg: ['#fff3c4', '#ffc65c'], ink: '#7a2a05', accent: '#d9480f', sub: '#5b3a0a', band: '#d9480f' }, motif: 'kites' },
+  republic:     { kn: 'ಗಣರಾಜ್ಯೋತ್ಸವದ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy Republic Day', fixed: '01-26', def: '2027-01-26',
+                  l1: 'ನಮ್ಮ ಸಂವಿಧಾನ, ನಮ್ಮ ಹೆಮ್ಮೆ', l2: 'Saluting the spirit of our Constitution. Jai Hind!',
+                  th: { bg: ['#ffffff', '#f4f7ff'], ink: '#0b2a6b', accent: '#FF9933', sub: '#244', band: '#138808' }, motif: 'tricolour' },
+  shivaratri:   { kn: 'ಮಹಾ ಶಿವರಾತ್ರಿಯ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy Maha Shivaratri', def: '2027-03-06',
+                  l1: 'ಓಂ ನಮಃ ಶಿವಾಯ', l2: 'May Lord Shiva bless you with peace and strength.',
+                  th: { bg: ['#0c1b3a', '#1f3b73'], ink: '#ffffff', accent: '#9fd3ff', sub: '#d6e6ff', band: '#9fd3ff' }, motif: 'shiva' },
+  ugadi:        { kn: 'ಯುಗಾದಿ ಹಬ್ಬದ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy Ugadi', def: '2027-04-07',
+                  l1: 'ಬೇವು-ಬೆಲ್ಲದಂತೆ ಬಾಳಿನ ಸಿಹಿ-ಕಹಿ ಸಮನಾಗಿ ಸ್ವೀಕರಿಸೋಣ', l2: 'Wishing you a sweet and prosperous new year.',
+                  th: { bg: ['#fffbe6', '#ffe27a'], ink: '#1f5a1a', accent: '#2f8f2a', sub: '#3d3a10', band: '#2f8f2a' }, motif: 'toran' },
+  ramanavami:   { kn: 'ಶ್ರೀ ರಾಮನವಮಿಯ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy Sri Rama Navami', def: '2027-04-15',
+                  l1: 'ಜೈ ಶ್ರೀ ರಾಮ್', l2: 'May Sri Rama bless you with truth, courage and kindness.',
+                  th: { bg: ['#fff1dc', '#ffb347'], ink: '#7a1f00', accent: '#c2410c', sub: '#5b2a0a', band: '#c2410c' }, motif: 'bow' },
+  varamahalakshmi: { kn: 'ವರಮಹಾಲಕ್ಷ್ಮೀ ಹಬ್ಬದ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy Varamahalakshmi', def: '2027-08-13',
+                  l1: 'ಮಹಾಲಕ್ಷ್ಮಿ ನಿಮ್ಮ ಮನೆಗೆ ಸುಖ-ಸಮೃದ್ಧಿ ತರಲಿ', l2: 'May Goddess Lakshmi bless your home with prosperity.',
+                  th: { bg: ['#fff0f5', '#ffc2d6'], ink: '#8a0b3c', accent: '#d4a017', sub: '#5a1530', band: '#d4a017' }, motif: 'kalasha' },
+  independence: { kn: 'ಸ್ವಾತಂತ್ರ್ಯ ದಿನಾಚರಣೆಯ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy Independence Day', fixed: '08-15', def: '2027-08-15',
+                  l1: 'ಭಾರತ ಮಾತೆಗೆ ಜಯವಾಗಲಿ', l2: 'Remembering our freedom fighters with pride. Jai Hind!',
+                  th: { bg: ['#ffffff', '#fff8ef'], ink: '#0b2a6b', accent: '#FF9933', sub: '#244', band: '#138808' }, motif: 'flag' },
+  janmashtami:  { kn: 'ಶ್ರೀ ಕೃಷ್ಣ ಜನ್ಮಾಷ್ಟಮಿಯ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy Sri Krishna Janmashtami', def: '2027-08-25',
+                  l1: 'ಶ್ರೀ ಕೃಷ್ಣನ ಕೃಪೆ ಸದಾ ನಿಮ್ಮ ಮೇಲಿರಲಿ', l2: 'May Sri Krishna fill your life with love and joy.',
+                  th: { bg: ['#06343f', '#0a6a7a'], ink: '#ffffff', accent: '#F5C451', sub: '#d8f3f6', band: '#F5C451' }, motif: 'flute' },
+  ganesha:      { kn: 'ಗೌರಿ-ಗಣೇಶ ಹಬ್ಬದ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy Ganesha Chaturthi', def: '2027-09-04',
+                  l1: 'ವಿಘ್ನ ನಿವಾರಕ ಗಣಪತಿ ಎಲ್ಲರಿಗೂ ಒಳಿತು ಮಾಡಲಿ', l2: 'Ganapati Bappa Morya! May all obstacles be removed.',
+                  th: { bg: ['#fff4e0', '#ffcf8a'], ink: '#641F2B', accent: '#e8590c', sub: '#5b2a0a', band: '#B99553' }, motif: 'modaka' },
+  dasara:       { kn: 'ನಾಡಹಬ್ಬ ದಸರಾ ಹಾಗೂ ವಿಜಯದಶಮಿಯ ಶುಭಾಶಯಗಳು', en: 'Happy Dasara & Vijayadashami', def: '2027-10-09',
+                  l1: 'ಕೆಡುಕಿನ ಮೇಲೆ ಒಳಿತಿನ ವಿಜಯ', l2: 'Celebrating the victory of good over evil.',
+                  th: { bg: ['#5a0f16', '#8f1d22'], ink: '#ffffff', accent: '#F5C451', sub: '#ffe9c2', band: '#F5C451' }, motif: 'arch' },
+  deepavali:    { kn: 'ದೀಪಾವಳಿ ಹಬ್ಬದ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy Deepavali', def: '2027-10-29',
+                  l1: 'ಬೆಳಕಿನ ಹಬ್ಬ ನಿಮ್ಮ ಬಾಳನ್ನು ಬೆಳಗಲಿ', l2: 'May the festival of lights brighten your life.',
+                  th: { bg: ['#2a0b3d', '#5b1a5e'], ink: '#ffffff', accent: '#FFC94A', sub: '#ffe6b0', band: '#FFC94A' }, motif: 'diyas' },
+  rajyotsava:   { kn: 'ಕನ್ನಡ ರಾಜ್ಯೋತ್ಸವದ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy Kannada Rajyotsava', fixed: '11-01', def: '2027-11-01',
+                  l1: 'ಸಿರಿಗನ್ನಡಂ ಗೆಲ್ಗೆ, ಸಿರಿಗನ್ನಡಂ ಬಾಳ್ಗೆ', l2: 'Proud to be Kannadigas. Long live Kannada!',
+                  th: { bg: ['#fff7d6', '#ffe066'], ink: '#a50f15', accent: '#d61f26', sub: '#5a1010', band: '#d61f26' }, motif: 'karnataka' }
+};
+exports.festivalGreetings = functions.pubsub.schedule('5 7 * * *').timeZone('Asia/Kolkata').onRun(async () => {
+  const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+  const ymd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const ref = db.collection('settings').doc('festivals');
+  const snap = await ref.get();
+  const items = (snap.exists && snap.data().items) || {};
+  const next = {};
+  for (const [key, st] of Object.entries(items)) {
+    const f = FESTIVALS[key];
+    if (!f || !st || !st.auto || st.date !== ymd) continue;
+    const annRef = db.collection('announcements').doc(`fest_${key}_${ymd}`);
+    if (!(await annRef.get()).exists) {
+      await annRef.set({
+        titleKn: '🎉 ' + f.kn, titleEn: f.en + (key === 'newyear' ? ' ' + now.getFullYear() : '') + '!',
+        body: `${f.l1}\n${f.l2}\n— ಶ್ರೀ ಮಹಾಗಣಪತಿ ಸೇವಾ ಸಂಘ (ರಿ.), ಕಡ್ಲೆ`,
+        festival: key, festYear: now.getFullYear(), auto: 'festival', validUntil: ymd,
+        postedByName: 'Auto', createdAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+    }
+    // fixed-date days (New Year, Republic Day, Independence Day, Rajyotsava) roll over to next year automatically
+    if (f.fixed) next[`items.${key}.date`] = `${now.getFullYear() + 1}-${f.fixed}`;
+  }
+  if (Object.keys(next).length) await ref.update(next);
+  return null;
+});

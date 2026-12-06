@@ -1011,6 +1011,13 @@ table tbody tr:hover{background:var(--rh-ivory-2);}
 .loan-rcpt .lr-b{border:none;border-radius:10px;padding:.45rem .7rem;font-weight:700;font-size:.78rem;cursor:pointer;background:var(--rh-maroon,#641F2B);color:#fff;min-height:36px;}
 .loan-rcpt .lr-b.ghost{background:#fff;color:var(--rh-maroon,#641F2B);border:1.5px solid var(--rh-line,#eadfc7);}
 .loan-rcpt .lr-b.ok{background:#315A46;}
+
+.fest-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.45rem;}
+.fest-chip{display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;text-align:left;border:1.5px solid var(--rh-line,#eadfc7);background:#fff;border-radius:12px;padding:.5rem .6rem;font:inherit;cursor:pointer;min-height:56px;color:var(--rh-text,#292524);}
+.fest-chip b{font-size:.8rem;line-height:1.2;}
+.fest-chip small{font-size:.7rem;color:var(--rh-sub,#78716C);}
+.fest-chip .fa{font-size:.66rem;font-weight:800;color:#315A46;}
+.fest-chip.sel{border-color:var(--rh-maroon,#641F2B);background:var(--rh-ivory,#FFF8E9);box-shadow:0 0 0 2px rgba(100,31,43,.12);}
 </style>
 </head>
 <body>
@@ -1481,6 +1488,24 @@ Vinayak Naik, 9880166445, 1990-05-12" style="resize:vertical;font-family:monospa
 
   <!-- Announcements tab -->
   <div id="admin-ann" style="display:none;">
+    <div class="card admin-only-ann" id="fest-card">
+      <h4 style="font-size:.92rem;font-weight:800;color:var(--rh-maroon,#641F2B);margin-bottom:.25rem;">🎉 Festival greetings · ಹಬ್ಬದ ಶುಭಾಶಯಗಳು</h4>
+      <div style="font-size:.78rem;color:var(--sub);margin-bottom:.6rem;">Tap a festival to see its card. Announce it now, or set the date and switch on <b>Auto</b> — it will be posted at 7 AM on that day. · ಹಬ್ಬ ಆಯ್ಕೆಮಾಡಿ, ಈಗಲೇ ಪ್ರಕಟಿಸಿ ಅಥವಾ ದಿನಾಂಕ ನಿಗದಿಪಡಿಸಿ.</div>
+      <div id="fest-grid" class="fest-grid"></div>
+      <div id="fest-panel" style="display:none;margin-top:.8rem;">
+        <img id="fest-prev" alt="Festival card preview" style="width:100%;border-radius:14px;aspect-ratio:1/1;background:#f3ead7;display:block;">
+        <label class="fl">Festival date · ಹಬ್ಬದ ದಿನಾಂಕ</label>
+        <input class="li" type="date" id="fest-date">
+        <label style="display:flex;align-items:center;gap:.6rem;font-size:.86rem;margin:.2rem 0 .7rem;cursor:pointer;">
+          <input type="checkbox" id="fest-auto" style="width:20px;height:20px;"> <span><b>Auto-post</b> on this date at 7 AM · ಈ ದಿನ ಬೆಳಿಗ್ಗೆ 7ಕ್ಕೆ ತಾನಾಗಿ ಪ್ರಕಟಿಸಿ</span>
+        </label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;">
+          <button type="button" class="btn-post" style="margin:0;background:#fff;color:var(--rh-maroon,#641F2B);border:1.5px solid #e7dcc6;" onclick="saveFestival()">💾 Save date · ಉಳಿಸಿ</button>
+          <button type="button" class="btn-post" style="margin:0;" onclick="announceFestivalNow()">📢 Announce now · ಈಗ ಪ್ರಕಟಿಸಿ</button>
+        </div>
+      </div>
+      <button type="button" class="btn-post" style="margin-top:.8rem;background:var(--nv);" onclick="autoAllFestivals()">⚡ Auto-post ALL festivals on the dates shown · ಎಲ್ಲಾ ಹಬ್ಬಗಳನ್ನು ತಾನಾಗಿ ಪ್ರಕಟಿಸಿ</button>
+    </div>
     <div class="card admin-only-ann" id="site-popup-card">
       <h4 style="font-size:.9rem;font-weight:800;color:var(--nv);margin-bottom:.35rem;">🌐 Website pop-up · ವೆಬ್‌ಸೈಟ್ ಪಾಪ್-ಅಪ್</h4>
       <p style="font-size:.78rem;color:var(--sub);margin-bottom:.5rem;line-height:1.45;">The message that opens when someone visits the website (now: library donation appeal). It stops showing automatically after the expiry date.</p>
@@ -3373,7 +3398,10 @@ function dataUrlToFile(dataUrl, name) {
 async function annShareFiles(a, local) {
   const out = [];
   try {
-    if (a.image) {
+    if (a.festival && FESTIVALS[a.festival]) {
+      const fk = a.festival + '|' + festYearOf(a);
+      out.push(dataUrlToFile(_festCache[fk] || (_festCache[fk] = await window.drawFestivalCard(a.festival, festYearOf(a))), 'Greetings'));
+    } else if (a.image) {
       let src = a.image;
       if (a.auto === 'birthday' && (a.bdayName || a.bdayNameKn) && window.drawBdayCard) src = await window.drawBdayCard(a.image, a.bdayName, a.bdayNameKn);
       out.push(dataUrlToFile(src, a.auto === 'birthday' ? 'Birthday' : 'Announcement'));
@@ -3427,7 +3455,7 @@ window.annFormSms = () => { const t = annFormText(); if (t.replace(MSS_SIGN, '')
 const _annAdminCache = {};
 window.annItemWhatsApp = async id => {
   const a = _annAdminCache[id]; if (!a) return;
-  const need = (a.attachments || []).length || a.image;
+  const need = (a.attachments || []).length || a.image || a.festival;
   if (!need) { broadcastWhatsApp(annMessageText(a)); return; }
   showLoader(true);
   let files = [];
@@ -3884,7 +3912,7 @@ function listenAnnouncements() {
           <div class="ann-t-kn">${a.titleKn || ''}</div>
           <div class="ann-t-en">${a.titleEn || ''}</div>
           <div class="ann-b">${a.body || ''}</div>
-          ${a.image ? annImgTag(a, 'width:100%;border-radius:10px;margin-top:.5rem;') : ''}
+          ${(a.image || a.festival) ? annImgTag(a, 'width:100%;border-radius:10px;margin-top:.5rem;') : ''}
           ${annAttachHtml(a)}
           <div class="ann-time">🕐 ${fmtDateTime(a.createdAt)}</div>
         </div>`;
@@ -4128,6 +4156,75 @@ window.openAnnFile = async function(id) {
   }
 };
 
+
+// ---- Festival greetings: Admin announces now, or schedules (server posts at 7 AM) ----
+let festSettings = {}, festSel = null;
+function festDate(k) { return (festSettings[k] && festSettings[k].date) || FESTIVALS[k].def; }
+function festLabelDate(d) { return d ? new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'; }
+function renderFestGrid() {
+  const box = document.getElementById('fest-grid'); if (!box) return;
+  box.innerHTML = FEST_ORDER.map(k => {
+    const f = FESTIVALS[k], st = festSettings[k] || {};
+    return `<button type="button" class="fest-chip ${festSel === k ? 'sel' : ''}" onclick="selectFestival('${k}')"><b>${f.kn.replace(/ (ಹಬ್ಬದ |)ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು$/, '').replace(/ ಶುಭಾಶಯಗಳು$/, '')}</b><small>${f.en.replace('Happy ', '')} · ${festLabelDate(festDate(k))}</small>${st.auto ? '<span class="fa">⏰ Auto ON</span>' : ''}</button>`;
+  }).join('');
+}
+window.loadFestivalSettings = async function() {
+  if (!isAdmin) return;
+  try { const snap = await getDoc(doc(db, 'settings', 'festivals')); festSettings = (snap.exists() && snap.data().items) || {}; } catch (e) { festSettings = {}; }
+  renderFestGrid();
+};
+window.selectFestival = async function(k) {
+  festSel = k; renderFestGrid();
+  const panel = document.getElementById('fest-panel'); panel.style.display = 'block';
+  document.getElementById('fest-date').value = festDate(k);
+  document.getElementById('fest-auto').checked = !!(festSettings[k] && festSettings[k].auto);
+  const img = document.getElementById('fest-prev'); img.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+  const y = Number(festDate(k).slice(0, 4));
+  const fk = k + '|' + y;
+  try { img.src = _festCache[fk] || (_festCache[fk] = await drawFestivalCard(k, y)); } catch (e) {}
+};
+document.addEventListener('change', e => { if (e.target && e.target.id === 'fest-date' && festSel) { const y = Number(e.target.value.slice(0, 4)); if (y) drawFestivalCard(festSel, y).then(u => { _festCache[festSel + '|' + y] = u; document.getElementById('fest-prev').src = u; }); } });
+async function saveFestItems(items, msg) {
+  await setDoc(doc(db, 'settings', 'festivals'), { items, updatedBy: currentProfile.name, updatedAt: serverTimestamp() }, { merge: true });
+  festSettings = items; renderFestGrid(); showToast(msg);
+}
+window.saveFestival = async function() {
+  if (!isAdmin || !festSel) return;
+  const d = document.getElementById('fest-date').value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { showToast('Select the date · ದಿನಾಂಕ ಆಯ್ಕೆಮಾಡಿ'); return; }
+  const auto = document.getElementById('fest-auto').checked;
+  const items = { ...festSettings, [festSel]: { date: d, auto } };
+  showLoader(true);
+  try { await saveFestItems(items, auto ? `⏰ Will be announced on ${festLabelDate(d)} at 7 AM` : '💾 Date saved · ಉಳಿಸಲಾಗಿದೆ'); }
+  catch (e) { showToast('Failed to save'); } finally { showLoader(false); }
+};
+window.autoAllFestivals = async function() {
+  if (!isAdmin) return;
+  if (!confirm('Switch ON auto-post for all festivals on the dates shown?\n\nPlease check each date first — Hindu festival dates change every year.')) return;
+  const items = {}; FEST_ORDER.forEach(k => { items[k] = { date: festDate(k), auto: true }; });
+  showLoader(true);
+  try { await saveFestItems(items, '⏰ All festivals scheduled · ಎಲ್ಲಾ ಹಬ್ಬಗಳು ನಿಗದಿಯಾಗಿವೆ'); }
+  catch (e) { showToast('Failed to save'); } finally { showLoader(false); }
+};
+window.announceFestivalNow = async function() {
+  if (!isAdmin || !festSel) return;
+  const f = FESTIVALS[festSel];
+  const y = Number((document.getElementById('fest-date').value || festDate(festSel)).slice(0, 4)) || new Date().getFullYear();
+  if (!confirm(`Announce now to all members?\n\n${f.kn}\n${f.en}`)) return;
+  const today = new Date().toLocaleDateString('en-CA');
+  const until = new Date(Date.now() + 864e5).toLocaleDateString('en-CA');
+  showLoader(true);
+  try {
+    await addDoc(collection(db, 'announcements'), {
+      titleKn: '🎉 ' + f.kn, titleEn: f.en + (festSel === 'newyear' ? ' ' + y : '') + '!',
+      body: `${f.l1}\n${f.l2}\n— ಶ್ರೀ ಮಹಾಗಣಪತಿ ಸೇವಾ ಸಂಘ (ರಿ.), ಕಡ್ಲೆ`,
+      festival: festSel, festYear: y, auto: 'festival', validUntil: until > today ? until : today,
+      postedByUid: currentUser.uid, postedByName: currentProfile.name, createdAt: serverTimestamp()
+    });
+    showToast('✅ Festival greeting announced · ಪ್ರಕಟಿಸಲಾಗಿದೆ');
+  } catch (e) { showToast('Failed to post'); } finally { showLoader(false); }
+};
+
 window.postAnn = function() {
   const tkn = document.getElementById('a-tkn').value.trim();
   const ten = document.getElementById('a-ten').value.trim();
@@ -4176,7 +4273,7 @@ function listenAdminAnn() {
             <div style="font-size:.86rem;font-weight:800;color:var(--txt);">${a.titleEn || ''}</div>
             <div style="font-size:.83rem;color:var(--sub);font-style:italic;">${a.titleKn || ''}</div>
             ${a.body ? `<div style="font-size:.82rem;color:var(--sub);margin-top:.2rem;">${a.body}</div>` : ''}
-            ${a.image ? annImgTag(a, 'max-width:100%;max-height:120px;border-radius:8px;margin-top:.4rem;display:block;') : ''}
+            ${(a.image || a.festival) ? annImgTag(a, 'max-width:100%;max-height:120px;border-radius:8px;margin-top:.4rem;display:block;') : ''}
             ${annAttachHtml(a)}
             <div style="font-size:.79rem;color:var(--sub);margin-top:.3rem;">
               🕐 ${fmtDateTime(a.createdAt)}
@@ -5686,7 +5783,7 @@ window.showAdminTab = function(tab, btn) {
     const el = document.getElementById('admin-' + t); if (el) el.style.display = t === tab ? 'block' : 'none';
   });
   if (tab === 'activity' && isAdmin) initActivityTab();
-  if (tab === 'ann' && isAdmin) loadSitePopup();
+  if (tab === 'ann' && isAdmin) { loadSitePopup(); loadFestivalSettings(); }
   if (tab === 'ann' && isAdmin) listenAdminAnn();
   if (tab === 'burst' && isAdmin) loadBurstAdmin();
   if (tab === 'approvals' && isAdmin) listenAdminApprovals();
@@ -8181,8 +8278,364 @@ window.drawBdayCard = async function (baseSrc, name, nameKn) {
   return c.toDataURL('image/jpeg', 0.9);
 };
 
+// ---- Festival greeting cards: drawn on the phone (correct Kannada via Noto Sans Kannada) ----
+const FESTIVALS = {
+  newyear:      { kn: 'ಹೊಸ ವರ್ಷದ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy New Year', fixed: '01-01', def: '2027-01-01',
+                  l1: 'ಹೊಸ ವರ್ಷ ನಿಮ್ಮ ಬಾಳಿಗೆ ಹೊಸ ಬೆಳಕು ತರಲಿ', l2: 'May the new year bring health, happiness and success.',
+                  th: { bg: ['#1b1446', '#3a1d6e'], ink: '#ffffff', accent: '#F5C451', sub: '#e9dcff', band: '#F5C451' }, motif: 'fireworks' },
+  sankranti:    { kn: 'ಮಕರ ಸಂಕ್ರಾಂತಿಯ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy Makara Sankranti', def: '2027-01-15',
+                  l1: 'ಎಳ್ಳು-ಬೆಲ್ಲ ತಿಂದು ಒಳ್ಳೆಯ ಮಾತಾಡೋಣ', l2: 'May the harvest festival fill your home with sweetness and joy.',
+                  th: { bg: ['#fff3c4', '#ffc65c'], ink: '#7a2a05', accent: '#d9480f', sub: '#5b3a0a', band: '#d9480f' }, motif: 'kites' },
+  republic:     { kn: 'ಗಣರಾಜ್ಯೋತ್ಸವದ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy Republic Day', fixed: '01-26', def: '2027-01-26',
+                  l1: 'ನಮ್ಮ ಸಂವಿಧಾನ, ನಮ್ಮ ಹೆಮ್ಮೆ', l2: 'Saluting the spirit of our Constitution. Jai Hind!',
+                  th: { bg: ['#ffffff', '#f4f7ff'], ink: '#0b2a6b', accent: '#FF9933', sub: '#244', band: '#138808' }, motif: 'tricolour' },
+  shivaratri:   { kn: 'ಮಹಾ ಶಿವರಾತ್ರಿಯ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy Maha Shivaratri', def: '2027-03-06',
+                  l1: 'ಓಂ ನಮಃ ಶಿವಾಯ', l2: 'May Lord Shiva bless you with peace and strength.',
+                  th: { bg: ['#0c1b3a', '#1f3b73'], ink: '#ffffff', accent: '#9fd3ff', sub: '#d6e6ff', band: '#9fd3ff' }, motif: 'shiva' },
+  ugadi:        { kn: 'ಯುಗಾದಿ ಹಬ್ಬದ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy Ugadi', def: '2027-04-07',
+                  l1: 'ಬೇವು-ಬೆಲ್ಲದಂತೆ ಬಾಳಿನ ಸಿಹಿ-ಕಹಿ ಸಮನಾಗಿ ಸ್ವೀಕರಿಸೋಣ', l2: 'Wishing you a sweet and prosperous new year.',
+                  th: { bg: ['#fffbe6', '#ffe27a'], ink: '#1f5a1a', accent: '#2f8f2a', sub: '#3d3a10', band: '#2f8f2a' }, motif: 'toran' },
+  ramanavami:   { kn: 'ಶ್ರೀ ರಾಮನವಮಿಯ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy Sri Rama Navami', def: '2027-04-15',
+                  l1: 'ಜೈ ಶ್ರೀ ರಾಮ್', l2: 'May Sri Rama bless you with truth, courage and kindness.',
+                  th: { bg: ['#fff1dc', '#ffb347'], ink: '#7a1f00', accent: '#c2410c', sub: '#5b2a0a', band: '#c2410c' }, motif: 'bow' },
+  varamahalakshmi: { kn: 'ವರಮಹಾಲಕ್ಷ್ಮೀ ಹಬ್ಬದ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy Varamahalakshmi', def: '2027-08-13',
+                  l1: 'ಮಹಾಲಕ್ಷ್ಮಿ ನಿಮ್ಮ ಮನೆಗೆ ಸುಖ-ಸಮೃದ್ಧಿ ತರಲಿ', l2: 'May Goddess Lakshmi bless your home with prosperity.',
+                  th: { bg: ['#fff0f5', '#ffc2d6'], ink: '#8a0b3c', accent: '#d4a017', sub: '#5a1530', band: '#d4a017' }, motif: 'kalasha' },
+  independence: { kn: 'ಸ್ವಾತಂತ್ರ್ಯ ದಿನಾಚರಣೆಯ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy Independence Day', fixed: '08-15', def: '2027-08-15',
+                  l1: 'ಭಾರತ ಮಾತೆಗೆ ಜಯವಾಗಲಿ', l2: 'Remembering our freedom fighters with pride. Jai Hind!',
+                  th: { bg: ['#ffffff', '#fff8ef'], ink: '#0b2a6b', accent: '#FF9933', sub: '#244', band: '#138808' }, motif: 'flag' },
+  janmashtami:  { kn: 'ಶ್ರೀ ಕೃಷ್ಣ ಜನ್ಮಾಷ್ಟಮಿಯ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy Sri Krishna Janmashtami', def: '2027-08-25',
+                  l1: 'ಶ್ರೀ ಕೃಷ್ಣನ ಕೃಪೆ ಸದಾ ನಿಮ್ಮ ಮೇಲಿರಲಿ', l2: 'May Sri Krishna fill your life with love and joy.',
+                  th: { bg: ['#06343f', '#0a6a7a'], ink: '#ffffff', accent: '#F5C451', sub: '#d8f3f6', band: '#F5C451' }, motif: 'flute' },
+  ganesha:      { kn: 'ಗೌರಿ-ಗಣೇಶ ಹಬ್ಬದ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy Ganesha Chaturthi', def: '2027-09-04',
+                  l1: 'ವಿಘ್ನ ನಿವಾರಕ ಗಣಪತಿ ಎಲ್ಲರಿಗೂ ಒಳಿತು ಮಾಡಲಿ', l2: 'Ganapati Bappa Morya! May all obstacles be removed.',
+                  th: { bg: ['#fff4e0', '#ffcf8a'], ink: '#641F2B', accent: '#e8590c', sub: '#5b2a0a', band: '#B99553' }, motif: 'modaka' },
+  dasara:       { kn: 'ನಾಡಹಬ್ಬ ದಸರಾ ಹಾಗೂ ವಿಜಯದಶಮಿಯ ಶುಭಾಶಯಗಳು', en: 'Happy Dasara & Vijayadashami', def: '2027-10-09',
+                  l1: 'ಕೆಡುಕಿನ ಮೇಲೆ ಒಳಿತಿನ ವಿಜಯ', l2: 'Celebrating the victory of good over evil.',
+                  th: { bg: ['#5a0f16', '#8f1d22'], ink: '#ffffff', accent: '#F5C451', sub: '#ffe9c2', band: '#F5C451' }, motif: 'arch' },
+  deepavali:    { kn: 'ದೀಪಾವಳಿ ಹಬ್ಬದ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy Deepavali', def: '2027-10-29',
+                  l1: 'ಬೆಳಕಿನ ಹಬ್ಬ ನಿಮ್ಮ ಬಾಳನ್ನು ಬೆಳಗಲಿ', l2: 'May the festival of lights brighten your life.',
+                  th: { bg: ['#2a0b3d', '#5b1a5e'], ink: '#ffffff', accent: '#FFC94A', sub: '#ffe6b0', band: '#FFC94A' }, motif: 'diyas' },
+  rajyotsava:   { kn: 'ಕನ್ನಡ ರಾಜ್ಯೋತ್ಸವದ ಹಾರ್ದಿಕ ಶುಭಾಶಯಗಳು', en: 'Happy Kannada Rajyotsava', fixed: '11-01', def: '2027-11-01',
+                  l1: 'ಸಿರಿಗನ್ನಡಂ ಗೆಲ್ಗೆ, ಸಿರಿಗನ್ನಡಂ ಬಾಳ್ಗೆ', l2: 'Proud to be Kannadigas. Long live Kannada!',
+                  th: { bg: ['#fff7d6', '#ffe066'], ink: '#a50f15', accent: '#d61f26', sub: '#5a1010', band: '#d61f26' }, motif: 'karnataka' }
+};
+const FEST_ORDER = ['newyear', 'sankranti', 'republic', 'shivaratri', 'ugadi', 'ramanavami', 'varamahalakshmi', 'independence', 'janmashtami', 'ganesha', 'dasara', 'deepavali', 'rajyotsava'];
+window.FESTIVALS = FESTIVALS; window.FEST_ORDER = FEST_ORDER;
+
+let _festLogo = null;
+function festLogo() {
+  if (_festLogo) return _festLogo;
+  _festLogo = new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = (window.FEST_LOGO_SRC || 'mss-logo.png'); });
+  return _festLogo;
+}
+window.drawFestivalCard = async function (key, year) {
+  const f = FESTIVALS[key]; if (!f) throw new Error('unknown festival');
+  const KN = '"Noto Sans Kannada", "Tunga", sans-serif', SERIF = 'Georgia, "Times New Roman", "Noto Serif", serif';
+  try { await Promise.all([document.fonts.load('900 60px "Noto Sans Kannada"', 'ಹಬ್ಬ'), document.fonts.load('700 30px "Noto Sans Kannada"', 'ಸಂಘ')]); } catch (e) {}
+  const W = 1080, c = document.createElement('canvas'); c.width = W; c.height = W;
+  const g = c.getContext('2d'), th = f.th, cx = W / 2;
+  // background
+  const bg = g.createRadialGradient(cx, W * 0.42, 60, cx, W * 0.5, W * 0.78);
+  bg.addColorStop(0, th.bg[0]); bg.addColorStop(1, th.bg[1]);
+  g.fillStyle = bg; g.fillRect(0, 0, W, W);
+  // soft sparkles
+  let seed = key.length * 97 + (year || 0);
+  const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  g.save(); g.globalAlpha = 0.25; g.fillStyle = th.accent;
+  for (let i = 0; i < 60; i++) { g.beginPath(); g.arc(rnd() * W, rnd() * W, 1 + rnd() * 3, 0, 7); g.fill(); }
+  g.restore();
+  // motif (behind text)
+  try { FEST_MOTIFS[f.motif](g, W, th, rnd, year); } catch (e) { console.warn(e); }
+  // frame
+  g.strokeStyle = th.band; g.lineWidth = 6; roundRect(g, 26, 26, W - 52, W - 52, 34); g.stroke();
+  g.strokeStyle = th.accent; g.globalAlpha = .55; g.lineWidth = 2; roundRect(g, 40, 40, W - 80, W - 80, 26); g.stroke(); g.globalAlpha = 1;
+  // logo
+  const logo = await festLogo();
+  if (logo) {
+    g.save(); g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 18;
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(cx, 150, 86, 0, 7); g.fill(); g.restore();
+    g.save(); g.beginPath(); g.arc(cx, 150, 80, 0, 7); g.clip(); g.drawImage(logo, cx - 80, 70, 160, 160); g.restore();
+    g.strokeStyle = th.band; g.lineWidth = 4; g.beginPath(); g.arc(cx, 150, 86, 0, 7); g.stroke();
+  }
+  // text helpers
+  function txt(t, y, font, size, color, maxW, o) {
+    o = o || {}; let px = size; g.font = font.replace('{px}', px + 'px');
+    while (g.measureText(t).width > maxW && px > 14) { px--; g.font = font.replace('{px}', px + 'px'); }
+    g.save(); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    if (o.halo) { g.lineJoin = 'round'; g.strokeStyle = o.halo; g.lineWidth = o.haloW || 8; g.strokeText(t, cx, y); }
+    if (o.glow) { g.shadowColor = o.glow; g.shadowBlur = 16; }
+    g.fillStyle = color; g.fillText(t, cx, y); g.restore();
+  }
+  const dark = isDark(th.bg[1]);
+  const halo = dark ? 'rgba(0,0,0,.35)' : 'rgba(255,255,255,.85)';
+  // headline (wrap Kannada into two lines when long)
+  const words = f.kn.split(' ');
+  let h1 = f.kn, h2 = '';
+  g.font = '900 64px ' + KN;
+  if (g.measureText(f.kn).width > 700 && words.length > 1) {
+    let best = 1, diff = 1e9;
+    for (let i = 1; i < words.length; i++) {
+      const a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
+      const d = Math.abs(g.measureText(a).width - g.measureText(b).width); if (d < diff) { diff = d; best = i; }
+    }
+    h1 = words.slice(0, best).join(' '); h2 = words.slice(best).join(' ');
+  }
+  txt(h1, h2 ? 335 : 370, '900 {px} ' + KN, 74, th.ink, 800, { halo, haloW: 10 });
+  if (h2) txt(h2, 420, '900 {px} ' + KN, 74, th.ink, 800, { halo, haloW: 10 });
+  // ornament divider
+  const dy = h2 ? 462 : 420;
+  g.strokeStyle = th.band; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(cx - 220, dy); g.lineTo(cx - 24, dy); g.moveTo(cx + 24, dy); g.lineTo(cx + 220, dy); g.stroke();
+  g.fillStyle = th.band; g.beginPath(); g.moveTo(cx, dy - 12); g.lineTo(cx + 12, dy); g.lineTo(cx, dy + 12); g.lineTo(cx - 12, dy); g.closePath(); g.fill();
+  // English headline
+  txt(f.en + (key === 'newyear' && year ? ' ' + year : ''), dy + 96, 'italic 700 {px} ' + SERIF, 80, th.accent, 780, { halo: dark ? 'rgba(0,0,0,.4)' : 'rgba(255,255,255,.9)', haloW: 8, glow: dark ? th.accent : null });
+  // wish lines
+  txt(f.l1, dy + 178, '700 {px} ' + KN, 44, th.ink, 760, { halo, haloW: 7 });
+  txt(f.l2, dy + 236, 'italic 500 {px} ' + SERIF, 34, th.sub || th.ink, 740, { halo, haloW: 6 });
+  // footer band
+  g.save(); g.globalAlpha = .92; g.fillStyle = dark ? 'rgba(0,0,0,.35)' : 'rgba(255,255,255,.75)';
+  roundRect(g, 120, 900, W - 240, 120, 22); g.fill(); g.restore();
+  g.strokeStyle = th.band; g.lineWidth = 2; roundRect(g, 120, 900, W - 240, 120, 22); g.stroke();
+  txt('ಶ್ರೀ ಮಹಾಗಣಪತಿ ಸೇವಾ ಸಂಘ (ರಿ.), ಕಡ್ಲೆ', 952, '800 {px} ' + KN, 38, th.ink, 780);
+  txt('Shree Mahaganapati Seva Sangha (R.), Kadle, Kumta', 996, '600 {px} Inter, Arial, sans-serif', 24, th.sub || th.ink, 780);
+  return c.toDataURL('image/jpeg', 0.9);
+};
+function isDark(hex) { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 < 128; }
+function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function diya(g, x, y, s, flame) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  const fl = g.createRadialGradient(0, -46, 2, 0, -40, 60); fl.addColorStop(0, 'rgba(255,230,120,.9)'); fl.addColorStop(1, 'rgba(255,180,40,0)');
+  g.fillStyle = fl; g.beginPath(); g.arc(0, -40, 60, 0, 7); g.fill();
+  g.fillStyle = flame || '#ffb703'; g.beginPath(); g.moveTo(0, -78); g.quadraticCurveTo(16, -48, 0, -26); g.quadraticCurveTo(-16, -48, 0, -78); g.fill();
+  g.fillStyle = '#fff3b0'; g.beginPath(); g.moveTo(0, -62); g.quadraticCurveTo(7, -44, 0, -30); g.quadraticCurveTo(-7, -44, 0, -62); g.fill();
+  const b = g.createLinearGradient(0, -24, 0, 20); b.addColorStop(0, '#e76f51'); b.addColorStop(1, '#8c2f0f');
+  g.fillStyle = b; g.beginPath(); g.moveTo(-58, -22); g.quadraticCurveTo(0, 40, 58, -22); g.quadraticCurveTo(70, -24, 74, -30); g.quadraticCurveTo(0, -10, -58, -22); g.closePath(); g.fill();
+  g.strokeStyle = '#ffd166'; g.lineWidth = 3; g.beginPath(); g.moveTo(-50, -14); g.quadraticCurveTo(0, 20, 50, -14); g.stroke();
+  g.restore();
+}
+function marigoldGarland(g, W, y, sag, colors) {
+  for (let i = 0; i <= 40; i++) {
+    const t = i / 40, x = 60 + t * (W - 120), yy = y + Math.sin(t * Math.PI) * sag;
+    g.fillStyle = colors[i % colors.length]; g.beginPath(); g.arc(x, yy, 14, 0, 7); g.fill();
+    g.fillStyle = 'rgba(0,0,0,.12)'; g.beginPath(); g.arc(x + 3, yy + 3, 6, 0, 7); g.fill();
+  }
+}
+function mangoLeaf(g, x, y, a, s, col) {
+  g.save(); g.translate(x, y); g.rotate(a); g.scale(s, s);
+  g.fillStyle = col; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(22, 40, 0, 96); g.quadraticCurveTo(-22, 40, 0, 0); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 4); g.lineTo(0, 90); g.stroke(); g.restore();
+}
+function chakra(g, x, y, r, col) {
+  g.save(); g.strokeStyle = col; g.lineWidth = r * 0.08; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke();
+  g.lineWidth = r * 0.04; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); g.stroke(); }
+  g.fillStyle = col; g.beginPath(); g.arc(x, y, r * 0.14, 0, 7); g.fill(); g.restore();
+}
+function lotus(g, x, y, s, c1, c2) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  [[-1.0, 0.8], [-0.5, 0.95], [0, 1], [0.5, 0.95], [1.0, 0.8]].forEach(([a, k]) => {
+    g.save(); g.rotate(a * 0.55); g.fillStyle = Math.abs(a) > .6 ? c2 : c1;
+    g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(30 * k, -50 * k, 0, -100 * k); g.quadraticCurveTo(-30 * k, -50 * k, 0, 0); g.fill(); g.restore();
+  });
+  g.restore();
+}
+const FEST_MOTIFS = {
+  fireworks(g, W, th, rnd) {
+    const cols = ['#F5C451', '#ff6b9a', '#7bdcff', '#b18cff', '#ffffff'];
+    [[150, 150, 80], [930, 150, 80], [150, 800, 95], [930, 800, 95], [540, 820, 70]].forEach(([x, y, r], k) => {
+      g.save(); g.globalAlpha = k === 4 ? .22 : .9;
+      for (let i = 0; i < 28; i++) {
+        const a = i / 28 * Math.PI * 2, col = cols[(i + k) % cols.length];
+        g.strokeStyle = col; g.lineWidth = 3; g.beginPath();
+        g.moveTo(x + Math.cos(a) * r * .25, y + Math.sin(a) * r * .25); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); g.stroke();
+        g.fillStyle = col; g.beginPath(); g.arc(x + Math.cos(a) * (r + 10), y + Math.sin(a) * (r + 10), 4, 0, 7); g.fill();
+      }
+      g.restore();
+    });
+  },
+  kites(g, W, th) {
+    // sun
+    const s = g.createRadialGradient(930, 150, 10, 930, 150, 120); s.addColorStop(0, 'rgba(255,214,10,.95)'); s.addColorStop(1, 'rgba(255,170,0,0)');
+    g.fillStyle = s; g.beginPath(); g.arc(930, 150, 120, 0, 7); g.fill();
+    // kites
+    [[270, 770, -0.2, '#e63946', '#ffb703', .8], [810, 760, 0.25, '#2a9d8f', '#e9c46a', .8], [130, 140, 0.1, '#7b2cbf', '#ff8fab', .55]].forEach(([x, y, a, c1, c2, sc]) => {
+      g.save(); g.translate(x, y); g.rotate(a); g.scale(sc, sc);
+      g.fillStyle = c1; g.beginPath(); g.moveTo(0, -80); g.lineTo(60, 0); g.lineTo(0, 90); g.lineTo(-60, 0); g.closePath(); g.fill();
+      g.fillStyle = c2; g.beginPath(); g.moveTo(0, -80); g.lineTo(60, 0); g.lineTo(0, 0); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -80); g.lineTo(0, 90); g.moveTo(-60, 0); g.lineTo(60, 0); g.stroke();
+      g.strokeStyle = c1; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 90); g.bezierCurveTo(30, 140, -30, 180, 10, 240); g.stroke();
+      [130, 175, 215].forEach((yy, i) => { g.fillStyle = i % 2 ? c2 : c1; g.beginPath(); g.moveTo(-10 + (i % 2 ? 8 : -4), yy); g.lineTo(10 + (i % 2 ? 8 : -4), yy - 8); g.lineTo(10 + (i % 2 ? 8 : -4), yy + 8); g.fill(); });
+      g.restore();
+    });
+    // sugarcane
+    [[70, 0.06], [1010, -0.06]].forEach(([x, a]) => {
+      g.save(); g.translate(x, 1020); g.rotate(a);
+      g.fillStyle = '#5a8f29'; g.fillRect(-12, -330, 24, 330);
+      g.fillStyle = '#3e6b1b'; for (let k = 1; k < 6; k++) g.fillRect(-14, -k * 60, 28, 6);
+      g.fillStyle = '#76b041'; for (let k = 0; k < 4; k++) { g.save(); g.translate(0, -330); g.rotate(-0.9 + k * 0.6); g.beginPath(); g.ellipse(0, -60, 10, 70, 0, 0, 7); g.fill(); g.restore(); }
+      g.restore();
+    });
+  },
+  tricolour(g, W) {
+    const bands = [['#FF9933', 0], ['#138808', 1]];
+    bands.forEach(([col, k]) => {
+      g.fillStyle = col; g.beginPath();
+      if (!k) { g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, 60); g.bezierCurveTo(W * .7, 130, W * .3, 10, 0, 90); }
+      else { g.moveTo(0, W); g.lineTo(W, W); g.lineTo(W, W - 90); g.bezierCurveTo(W * .7, W - 10, W * .3, W - 130, 0, W - 60); }
+      g.closePath(); g.fill();
+    });
+    g.save(); g.globalAlpha = .12; chakra(g, W / 2, 640, 300, '#0b2a6b'); g.restore();
+    if (!g.__flag) { chakra(g, 150, 800, 56, '#0b2a6b'); chakra(g, 930, 800, 56, '#0b2a6b'); }
+  },
+  flag(g, W) {
+    g.__flag = 1; FEST_MOTIFS.tricolour(g, W); g.__flag = 0;
+    [[120, 900], [960, 900]].forEach(([x, y], i) => {
+      g.save(); g.translate(x, y);
+      g.fillStyle = '#8d6e63'; g.fillRect(-4, -170, 8, 260);
+      const fx = i ? -150 : 4, wv = (yy, k) => yy + Math.sin(k) * 6;
+      ['#FF9933', '#ffffff', '#138808'].forEach((col, b) => { g.fillStyle = col; g.beginPath(); g.moveTo(fx, wv(-170 + b * 34, 0)); g.bezierCurveTo(fx + 50, -180 + b * 34, fx + 100, -150 + b * 34, fx + 146, -170 + b * 34); g.lineTo(fx + 146, -136 + b * 34); g.bezierCurveTo(fx + 100, -116 + b * 34, fx + 50, -146 + b * 34, fx, -136 + b * 34); g.closePath(); g.fill(); });
+      g.strokeStyle = 'rgba(0,0,0,.15)'; g.lineWidth = 1; g.strokeRect(fx, -170, 146, 102);
+      chakra(g, fx + 73, -119, 14, '#0b2a6b');
+      g.restore();
+    });
+  },
+  shiva(g, W, th, rnd) {
+    g.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 70; i++) { g.beginPath(); g.arc(rnd() * W, rnd() * 600, rnd() * 2 + .5, 0, 7); g.fill(); }
+    // crescent
+    g.fillStyle = '#fdf6c3'; g.beginPath(); g.arc(930, 150, 60, 0, 7); g.fill();
+    g.fillStyle = '#16305e'; g.beginPath(); g.arc(952, 132, 55, 0, 7); g.fill();
+    // trishul
+    g.save(); g.translate(115, 860); g.scale(.7, .7); g.strokeStyle = '#d6e6ff'; g.fillStyle = '#d6e6ff'; g.lineWidth = 10; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(0, 200); g.lineTo(0, -230); g.stroke();
+    g.beginPath(); g.moveTo(0, -300); g.lineTo(18, -230); g.lineTo(-18, -230); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(-70, -270); g.quadraticCurveTo(-70, -200, 0, -190); g.quadraticCurveTo(70, -200, 70, -270); g.stroke();
+    g.beginPath(); g.ellipse(0, -140, 26, 20, 0, 0, 7); g.stroke(); g.restore();
+    // linga
+    g.save(); g.translate(950, 860); g.scale(.75, .75);
+    g.fillStyle = '#9fb7d9'; g.beginPath(); g.ellipse(0, 0, 120, 30, 0, 0, 7); g.fill(); g.fillRect(-120, 0, 240, 30); g.beginPath(); g.ellipse(0, 30, 120, 30, 0, 0, 7); g.fill();
+    g.fillStyle = '#5f7fae'; g.beginPath(); g.moveTo(-50, 0); g.lineTo(-50, -110); g.quadraticCurveTo(0, -170, 50, -110); g.lineTo(50, 0); g.closePath(); g.fill();
+    g.strokeStyle = '#fff'; g.lineWidth = 6; [-24, 0, 24].forEach(o => { g.beginPath(); g.moveTo(-34, -80 + o * .6); g.lineTo(34, -80 + o * .6); g.stroke(); });
+    g.fillStyle = '#e63946'; g.beginPath(); g.arc(0, -84, 7, 0, 7); g.fill(); g.restore();
+  },
+  toran(g, W) {
+    g.strokeStyle = '#7a4a12'; g.lineWidth = 6; g.beginPath(); g.moveTo(40, 50); g.lineTo(W - 40, 50); g.stroke();
+    for (let i = 0; i < 18; i++) {
+      const x = 70 + i * ((W - 140) / 17);
+      mangoLeaf(g, x, 52, (i % 2 ? 0.12 : -0.12), 1, i % 3 ? '#2f8f2a' : '#4caf50');
+      g.fillStyle = i % 2 ? '#ff9f1c' : '#ffd166'; g.beginPath(); g.arc(x, 56, 12, 0, 7); g.fill();
+    }
+    // neem + jaggery bowl
+    g.save(); g.translate(150, 880);
+    g.fillStyle = '#b5651d'; g.beginPath(); g.ellipse(0, 0, 100, 34, 0, 0, Math.PI); g.fill(); g.beginPath(); g.ellipse(0, 0, 100, 18, 0, 0, 7); g.fillStyle = '#d4a373'; g.fill();
+    g.fillStyle = '#c68b2b'; [[-30, -10], [10, -16], [40, -6]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 20, 0, 7); g.fill(); });
+    for (let k = 0; k < 6; k++) mangoLeaf(g, -40 + k * 14, -20, -0.9 + k * 0.35, .55, '#3a7d2a');
+    g.restore();
+    // kalasha right
+    FEST_MOTIFS._kalasha(g, 930, 870, .9, '#c9a227');
+  },
+  _kalasha(g, x, y, s, gold) {
+    g.save(); g.translate(x, y); g.scale(s, s);
+    for (let k = 0; k < 5; k++) mangoLeaf(g, -40 + k * 20, -120, Math.PI + (-0.6 + k * 0.3), .8, '#2f8f2a');
+    g.fillStyle = '#8d5524'; g.beginPath(); g.ellipse(0, -150, 46, 56, 0, 0, 7); g.fill();
+    g.strokeStyle = '#5d3a17'; g.lineWidth = 3; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(-30 + k * 20, -200); g.lineTo(-20 + k * 14, -100); g.stroke(); }
+    const b = g.createLinearGradient(-90, 0, 90, 0); b.addColorStop(0, '#a8790e'); b.addColorStop(.5, gold || '#f2c94c'); b.addColorStop(1, '#a8790e');
+    g.fillStyle = b; g.beginPath(); g.moveTo(-50, -110); g.quadraticCurveTo(-110, -40, -70, 40); g.lineTo(70, 40); g.quadraticCurveTo(110, -40, 50, -110); g.closePath(); g.fill();
+    g.fillStyle = '#c1121f'; g.fillRect(-90, -50, 180, 16);
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -10, 10, 0, 7); g.fill();
+    g.restore();
+  },
+  bow(g, W, th) {
+    const s = g.createRadialGradient(540, 640, 40, 540, 640, 420); s.addColorStop(0, 'rgba(255,200,80,.55)'); s.addColorStop(1, 'rgba(255,160,0,0)');
+    g.fillStyle = s; g.beginPath(); g.arc(540, 640, 420, 0, 7); g.fill();
+    for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; g.strokeStyle = 'rgba(194,65,12,.18)'; g.lineWidth = 10; g.beginPath(); g.moveTo(540 + Math.cos(a) * 300, 640 + Math.sin(a) * 300); g.lineTo(540 + Math.cos(a) * 470, 640 + Math.sin(a) * 470); g.stroke(); }
+    [[110, 820, 1], [970, 820, -1]].forEach(([x, y, d]) => {
+      g.save(); g.translate(x, y); g.scale(d * .62, .62);
+      g.strokeStyle = '#7a3e0c'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, -200); g.quadraticCurveTo(90, 0, 0, 200); g.stroke();
+      g.strokeStyle = '#f5d090'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -200); g.lineTo(0, 200); g.stroke();
+      g.strokeStyle = '#5b2a0a'; g.lineWidth = 5; g.beginPath(); g.moveTo(-40, 0); g.lineTo(140, 0); g.stroke();
+      g.fillStyle = '#9a9a9a'; g.beginPath(); g.moveTo(160, 0); g.lineTo(130, -12); g.lineTo(130, 12); g.closePath(); g.fill();
+      g.fillStyle = '#c2410c'; g.beginPath(); g.moveTo(-40, 0); g.lineTo(-60, -14); g.lineTo(-30, 0); g.lineTo(-60, 14); g.closePath(); g.fill();
+      g.restore();
+    });
+  },
+  kalasha(g, W) {
+    marigoldGarland(g, W, 40, 70, ['#ff9f1c', '#ffbf00', '#ff6b35']);
+    FEST_MOTIFS._kalasha(g, 150, 900, 1, '#f2c94c');
+    lotus(g, 930, 900, 1.2, '#ff8fab', '#f15b8c');
+    g.fillStyle = '#d4a017'; [[860, 920], [900, 935], [960, 930], [1000, 915]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 14, 0, 7); g.fill(); g.strokeStyle = '#a47b00'; g.lineWidth = 2; g.stroke(); });
+  },
+  flute(g, W, th, rnd) {
+    // peacock feather
+    g.save(); g.translate(120, 930); g.rotate(-0.3); g.scale(.75, .75);
+    g.strokeStyle = '#c9e4a6'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 200); g.quadraticCurveTo(10, 0, 0, -250); g.stroke();
+    for (let k = 0; k < 26; k++) { const y = -240 + k * 16; g.strokeStyle = 'rgba(80,200,120,.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, y); g.lineTo(-70, y - 30); g.moveTo(0, y); g.lineTo(70, y - 30); g.stroke(); }
+    g.fillStyle = '#2a9d8f'; g.beginPath(); g.ellipse(0, -230, 50, 70, 0, 0, 7); g.fill();
+    g.fillStyle = '#e9c46a'; g.beginPath(); g.ellipse(0, -224, 34, 48, 0, 0, 7); g.fill();
+    g.fillStyle = '#1d3557'; g.beginPath(); g.ellipse(0, -218, 20, 28, 0, 0, 7); g.fill();
+    g.fillStyle = '#457b9d'; g.beginPath(); g.ellipse(0, -214, 10, 14, 0, 0, 7); g.fill();
+    g.restore();
+    // flute
+    g.save(); g.translate(640, 880); g.rotate(-0.22); g.scale(.85, .85);
+    const fl = g.createLinearGradient(0, -14, 0, 14); fl.addColorStop(0, '#e9c46a'); fl.addColorStop(1, '#b8860b');
+    g.fillStyle = fl; roundRect(g, -10, -14, 360, 28, 14); g.fill();
+    g.fillStyle = '#5b3a0a'; for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(80 + k * 40, 0, 6, 0, 7); g.fill(); }
+    g.fillStyle = '#c1121f'; g.fillRect(30, -14, 14, 28); g.fillRect(310, -14, 14, 28);
+    g.restore();
+    // matki
+    g.save(); g.translate(950, 800); g.fillStyle = '#b5651d'; g.beginPath(); g.ellipse(0, 0, 60, 54, 0, 0, 7); g.fill();
+    g.fillStyle = '#8c4a17'; g.fillRect(-26, -66, 52, 18); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(0, -66, 26, 8, 0, 0, 7); g.fill();
+    g.strokeStyle = '#ffd166'; g.lineWidth = 4; g.beginPath(); g.ellipse(0, 4, 60, 14, 0, 0, Math.PI); g.stroke();
+    g.strokeStyle = '#e9c46a'; g.lineWidth = 3; g.beginPath(); g.moveTo(-40, -40); g.lineTo(0, -110); g.lineTo(40, -40); g.stroke(); g.restore();
+  },
+  modaka(g, W) {
+    marigoldGarland(g, W, 36, 60, ['#ff8c00', '#ffd000', '#e8590c']);
+    // modaks
+    [[130, 800], [200, 820], [165, 750]].forEach(([x, y]) => {
+      g.save(); g.translate(x, y); g.fillStyle = '#fff3d6'; g.beginPath(); g.moveTo(0, -46); g.bezierCurveTo(40, -20, 44, 26, 0, 30); g.bezierCurveTo(-44, 26, -40, -20, 0, -46); g.fill();
+      g.strokeStyle = '#e0b97a'; g.lineWidth = 2; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(0, -44); g.quadraticCurveTo(k * 14, -6, k * 12, 28); g.stroke(); } g.restore();
+    });
+    lotus(g, 940, 840, 1.1, '#ff8fab', '#e64980');
+    // durva / leaves
+    for (let k = 0; k < 6; k++) mangoLeaf(g, 80 + k * 6, 720, -1.2 + k * 0.15, .5, '#2f9e44');
+  },
+  arch(g, W) {
+    // palace arch silhouette with lights
+    g.save(); g.globalAlpha = .16; g.fillStyle = '#F5C451';
+    g.beginPath(); g.moveTo(80, W - 40); g.lineTo(80, 520); g.quadraticCurveTo(80, 300, 540, 250); g.quadraticCurveTo(1000, 300, 1000, 520); g.lineTo(1000, W - 40);
+    g.lineTo(900, W - 40); g.lineTo(900, 540); g.quadraticCurveTo(900, 380, 540, 350); g.quadraticCurveTo(180, 380, 180, 540); g.lineTo(180, W - 40); g.closePath(); g.fill(); g.restore();
+    g.fillStyle = '#ffe9a8';
+    for (let i = 0; i <= 14; i++) { const y = 540 + i * 24; [130, 950].forEach(x => { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }); }
+    diya(g, 150, 880, .9); diya(g, 930, 880, .9);
+    marigoldGarland(g, W, 36, 50, ['#ffbf00', '#ff8c00', '#ffffff']);
+  },
+  diyas(g, W, th, rnd) {
+    // rangoli
+    g.save(); g.translate(540, 700); g.globalAlpha = .22;
+    ['#ff6b9a', '#FFC94A', '#7bdcff'].forEach((c, k) => { g.strokeStyle = c; g.lineWidth = 4; for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.beginPath(); g.ellipse(0, 120 + k * 50, 30, 70, 0, 0, 7); g.stroke(); } });
+    g.restore();
+    for (let i = 0; i < 7; i++) diya(g, 120 + i * 140, 870 - (i % 2) * 14, .75);
+    // hanging lanterns
+    [[150, 0], [930, 0]].forEach(([x]) => { g.strokeStyle = '#FFC94A'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 40); g.lineTo(x, 170); g.stroke(); g.fillStyle = '#e63946'; g.beginPath(); g.ellipse(x, 210, 40, 50, 0, 0, 7); g.fill(); g.fillStyle = '#FFC94A'; g.fillRect(x - 24, 160, 48, 10); g.fillRect(x - 24, 252, 48, 10); g.strokeStyle = '#FFC94A'; for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(x + k * 16, 170); g.quadraticCurveTo(x + k * 30, 210, x + k * 16, 252); g.stroke(); } });
+  },
+  karnataka(g, W) {
+    g.fillStyle = '#ffd60a'; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, 70); g.bezierCurveTo(W * .7, 140, W * .3, 20, 0, 100); g.closePath(); g.fill();
+    g.fillStyle = '#d61f26'; g.beginPath(); g.moveTo(0, W); g.lineTo(W, W); g.lineTo(W, W - 100); g.bezierCurveTo(W * .7, W - 20, W * .3, W - 140, 0, W - 70); g.closePath(); g.fill();
+    [[120, 900], [960, 900]].forEach(([x, y], i) => {
+      g.save(); g.translate(x, y); g.fillStyle = '#8d6e63'; g.fillRect(-4, -170, 8, 250);
+      const fx = i ? -150 : 4; g.fillStyle = '#ffd60a'; g.fillRect(fx, -170, 146, 50); g.fillStyle = '#d61f26'; g.fillRect(fx, -120, 146, 50);
+      g.restore();
+    });
+  }
+};
+
+const _festCache = {};
+function festYearOf(a) { return Number(a.festYear) || Number(String(a.validUntil || '').slice(0, 4)) || new Date().getFullYear(); }
 const _bdayCache = {};
 function annImgTag(a, style) {
+  if (a.festival && FESTIVALS[a.festival]) {
+    const fk = a.festival + '|' + festYearOf(a);
+    return `<img class="fest-img" ${_festCache[fk] ? 'data-done="1"' : ''} data-f="${a.festival}" data-y="${festYearOf(a)}" src="${_festCache[fk] || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='}" style="${style};aspect-ratio:1/1;background:#f3ead7;" alt="Festival greeting">`;
+  }
   if (a.auto === 'birthday' && (a.bdayName || a.bdayNameKn)) {
     const key = (a.id || '') + '|' + (a.bdayName || '') + '|' + (a.bdayNameKn || '');
     const src = _bdayCache[key] || a.image;
@@ -8202,6 +8655,15 @@ async function composeBdayImgs() {
     } catch (e) { console.warn('birthday card', e); }
   }
 }
+async function composeFestImgs() {
+  for (const el of document.querySelectorAll('img.fest-img:not([data-done])')) {
+    el.setAttribute('data-done', '1');
+    const fk = el.dataset.f + '|' + el.dataset.y;
+    try { if (!_festCache[fk]) _festCache[fk] = await window.drawFestivalCard(el.dataset.f, Number(el.dataset.y)); el.src = _festCache[fk]; } catch (e) { console.warn('festival card', e); }
+  }
+}
+new MutationObserver(() => { if (document.querySelector('img.fest-img:not([data-done])')) composeFestImgs(); })
+  .observe(document.documentElement, { childList: true, subtree: true });
 new MutationObserver(() => { if (document.querySelector('img.bday-img:not([data-done])')) composeBdayImgs(); })
   .observe(document.documentElement, { childList: true, subtree: true });
 
