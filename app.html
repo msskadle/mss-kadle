@@ -1109,14 +1109,14 @@ table tbody tr:hover{background:var(--rh-ivory-2);}
 .mo-banner small{display:block;font-family:'Inter',sans-serif;font-size:.82rem;font-weight:600;opacity:.85}
 .mo-banner.ok{background:#E8F5EC;border-color:#7FBF98;color:#1F5A3A}.mo-banner.due{background:#FFF4DC;border-color:#F0C674;color:#7A4A00}
 .mo-sub{margin:.4rem var(--gutter,1rem) .9rem;font-size:.82rem;color:#6E655D}
-#s-myacct .hstats{display:flex!important;flex-direction:column;gap:.6rem;margin:0 var(--gutter,1rem)!important;padding:0!important}
-#s-myacct .hstat{display:grid!important;grid-template-columns:52px 1fr;grid-template-areas:"ic lk" "ic l" "ic v";column-gap:.8rem;align-items:center;text-align:left!important;
+#myacct-box .hstats{display:flex!important;flex-direction:column;gap:.6rem;margin:0 var(--gutter,1rem)!important;padding:0!important}
+#myacct-box .hstat{display:grid!important;grid-template-columns:52px 1fr;grid-template-areas:"ic lk" "ic l" "ic v";column-gap:.8rem;align-items:center;text-align:left!important;
   background:#fff!important;border:1.5px solid #EADFCB!important;border-radius:18px!important;padding:.85rem 1rem!important;min-height:0!important;box-shadow:0 12px 26px -22px rgba(100,31,43,.6)!important}
-#s-myacct .hstat-ic{grid-area:ic;width:52px;height:52px;border-radius:50%;display:flex!important;align-items:center;justify-content:center;font-size:1.5rem;background:#F7EEDB;margin:0!important}
-#s-myacct .hstat-lk{grid-area:lk;font-family:'Noto Sans Kannada',sans-serif!important;font-size:1rem!important;font-weight:800!important;color:#641F2B!important}
-#s-myacct .hstat-l{grid-area:l;font-size:.72rem!important;color:#6E655D!important;letter-spacing:.04em}
-#s-myacct .hstat-v{grid-area:v;font-size:1.6rem!important;font-weight:800!important;color:#231C1A!important;margin-top:.15rem}
-#s-myacct .hstat-edit{display:none!important}
+#myacct-box .hstat-ic{grid-area:ic;width:52px;height:52px;border-radius:50%;display:flex!important;align-items:center;justify-content:center;font-size:1.5rem;background:#F7EEDB;margin:0!important}
+#myacct-box .hstat-lk{grid-area:lk;font-family:'Noto Sans Kannada',sans-serif!important;font-size:1rem!important;font-weight:800!important;color:#641F2B!important}
+#myacct-box .hstat-l{grid-area:l;font-size:.72rem!important;color:#6E655D!important;letter-spacing:.04em}
+#myacct-box .hstat-v{grid-area:v;font-size:1.6rem!important;font-weight:800!important;color:#231C1A!important;margin-top:.15rem}
+#myacct-box .hstat-edit{display:none!important}
 .one-btn{display:flex;flex-direction:column;align-items:center;gap:.15rem;width:calc(100% - 2*var(--gutter,1rem));margin:1rem var(--gutter,1rem);min-height:64px;border:none;border-radius:18px;
   background:linear-gradient(135deg,#D8B878,#B99553 55%,#987338);color:#3A0F18;font-family:'Noto Sans Kannada',sans-serif;font-weight:800;font-size:1.02rem;cursor:pointer;box-shadow:0 14px 28px -16px rgba(185,149,83,.95)}
 .one-btn small{font-family:'Inter',sans-serif;font-size:.78rem;font-weight:600;opacity:.85}
@@ -1136,12 +1136,12 @@ table tbody tr:hover{background:var(--rh-ivory-2);}
 .cd-stack .cdc-name,.cd-stack .cdc-kn{-webkit-line-clamp:3!important;min-height:0!important}
 #countdown-closed .cdc{filter:grayscale(1);opacity:.75}
 /* ===== My Account: two boxes per row ===== */
-#s-myacct .hstats{display:grid!important;grid-template-columns:1fr 1fr!important;gap:.6rem!important;flex-direction:initial}
-#s-myacct .hstat{display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;padding:.9rem .5rem!important;gap:.2rem}
-#s-myacct .hstat-ic{width:46px!important;height:46px!important;font-size:1.35rem!important;margin-bottom:.2rem!important}
-#s-myacct .hstat-lk{order:1;font-size:.95rem!important}
-#s-myacct .hstat-l{order:2;font-size:.66rem!important}
-#s-myacct .hstat-v{order:3;font-size:1.4rem!important}
+#myacct-box .hstats{display:grid!important;grid-template-columns:1fr 1fr!important;gap:.6rem!important;flex-direction:initial}
+#myacct-box .hstat{display:flex!important;flex-direction:column!important;align-items:center!important;text-align:center!important;padding:.9rem .5rem!important;gap:.2rem}
+#myacct-box .hstat-ic{width:46px!important;height:46px!important;font-size:1.35rem!important;margin-bottom:.2rem!important}
+#myacct-box .hstat-lk{order:1;font-size:.95rem!important}
+#myacct-box .hstat-l{order:2;font-size:.66rem!important}
+#myacct-box .hstat-v{order:3;font-size:1.4rem!important}
 /* receipts list */
 .rc-list{display:flex;flex-direction:column;gap:.55rem;margin:0 var(--gutter,1rem) 1rem}
 .rc-btn{display:flex;align-items:center;gap:.75rem;width:100%;min-height:64px;background:#fff;border:1.5px solid #EADFCB;border-radius:18px;padding:.7rem .9rem;font:inherit;text-align:left;cursor:pointer;box-shadow:0 12px 26px -22px rgba(100,31,43,.6)}
@@ -1176,9 +1176,25 @@ table tbody tr:hover{background:var(--rh-ivory-2);}
 #countdown-closed .cdc .cdc-name{color:#44403C!important}
 #countdown-closed .cdc .cdc-exp{background:#D6D3D1!important;color:#44403C!important}
 #countdown-closed .cdc button,#countdown-closed .cdc .cdc-edit{background:#E7E5E4!important}
-#s-myacct .hstats{background:none!important;box-shadow:none!important;border:none!important}
-#s-myacct .hstats::before,#s-myacct .hstats::after{display:none!important}
+#myacct-box .hstats{background:none!important;box-shadow:none!important;border:none!important}
+#myacct-box .hstats::before,#myacct-box .hstats::after{display:none!important}
 #s-profile .vcode-card{margin:.8rem var(--gutter,1rem)!important}
+
+/* tabs v7 */
+#officer-today.me-off{margin:0 0 .9rem}
+#officer-today.me-off .st-grid{margin:0!important}
+#officer-today.me-off .st-h{margin:.2rem 0 .6rem!important;padding:0!important}
+.cd-more-btn{display:block;margin:.5rem var(--gutter,1rem) .2rem;width:calc(100% - 2*var(--gutter,1rem));background:#fff;border:1.5px solid #D6D3D1;color:#57534E;border-radius:14px;padding:.7rem;font-weight:800;font-size:.9rem;font-family:'Noto Sans Kannada',sans-serif;cursor:pointer}
+#cd-closed-wrap:not(.open) #countdown-closed .cdc:nth-child(n+2){display:none!important}
+#cd-closed-wrap:not(.open) #countdown-closed{cursor:pointer}
+#myacct-box{padding-top:.4rem}
+.bk-mode{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin:.2rem 0 .7rem}
+.bk-mode button{border:1.5px solid #e7dcc6;background:#fff;border-radius:12px;padding:.55rem .2rem;font-weight:800;font-size:.8rem;color:#641F2B;cursor:pointer;line-height:1.25;font-family:'Noto Sans Kannada',sans-serif}
+.bk-mode button small{display:block;font-weight:600;font-size:.66rem;color:#78716C;font-family:inherit}
+.bk-mode button.on{background:#641F2B;color:#F3E2B8;border-color:#641F2B}
+.bk-mode button.on small{color:#F3E2B8}
+#officer-today.me-off{margin:0!important}
+.mi-badge{min-width:24px;height:24px;border-radius:12px;background:#C0392B;color:#fff;font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center;padding:0 6px;margin-right:.3rem}
 </style>
 </head>
 <body>
@@ -1298,27 +1314,10 @@ table tbody tr:hover{background:var(--rh-ivory-2);}
   <div class="cd-row cd-stack" id="countdown-row"></div>
   <div id="cd-closed-wrap" style="display:none">
     <div class="slabel">⏹ ಮುಗಿದ ಕಾರ್ಯಕ್ರಮಗಳು <span class="k">· Finished events</span></div>
-    <div class="cd-row cd-stack" id="countdown-closed"></div>
+    <div class="cd-row cd-stack" id="countdown-closed" onclick="if(!document.getElementById('cd-closed-wrap').classList.contains('open'))toggleClosedEvents()"></div>
+    <button type="button" id="cd-closed-more" class="cd-more-btn" onclick="toggleClosedEvents()"></button>
   </div>
 
-  <div class="st-h">ಇನ್ನಷ್ಟು <small>More</small></div>
-  <div class="st-grid">
-    <button type="button" class="st" onclick="goTab('donate')"><span class="st-i">🙏</span><span class="st-kn">ದೇಣಿಗೆ ನೀಡಿ</span><span class="st-en">Donate</span></button>
-    <button type="button" class="st" onclick="goTab('membership')"><span class="st-i">💰</span><span class="st-kn">ನನ್ನ ಉಳಿತಾಯ</span><span class="st-en">My Savings</span></button>
-    <button type="button" class="st" onclick="goTab('gallery')"><span class="st-i">📸</span><span class="st-kn">ಫೋಟೋಗಳು</span><span class="st-en">Photos</span></button>
-    <button type="button" class="st" onclick="goTab('requests')"><span class="st-i">📝</span><span class="st-kn">ನನ್ನ ಮನವಿಗಳು</span><span class="st-en">My Requests</span></button>
-  </div>
-
-  <!-- Officers only (Admin / Treasurer / Secretary) -->
-  <section id="officer-today" style="display:none">
-    <div class="st-h off">ಪದಾಧಿಕಾರಿಗಳಿಗೆ ಮಾತ್ರ <small>Officers only</small></div>
-    <div class="st-grid">
-    <button type="button" class="st" onclick="goTab('mpay')"><span class="st-i">➕</span><span class="st-kn">ಪಾವತಿ ದಾಖಲಿಸಿ</span><span class="st-en">Record payment</span></button>
-    <button type="button" class="st" onclick="openHallBookings()"><span class="st-i">🏛️</span><span class="st-kn">ಸಭಾಂಗಣ ಬುಕಿಂಗ್</span><span class="st-en">Hall bookings</span><span class="st-badge" id="off-hall-badge" style="display:none">0</span></button>
-    <button type="button" class="st" onclick="goTab('reports')"><span class="st-i">📊</span><span class="st-kn">ವರದಿ ಡೌನ್‌ಲೋಡ್</span><span class="st-en">Statements</span></button>
-    <button type="button" class="st off-admin" style="display:none" onclick="openAdminPanel()"><span class="st-i">⚙️</span><span class="st-kn">ಆಡಳಿತ</span><span class="st-en">Admin Panel</span></button>
-    </div>
-  </section>
 
   <div style="display:none" aria-hidden="true">
   <button type="button" id="hall-entry" class="hall-entry" style="display:none" onclick="openHallBookings()">
@@ -1343,41 +1342,7 @@ table tbody tr:hover{background:var(--rh-ivory-2);}
 </div>
 
 <!-- EVENTS -->
-<div id="s-myacct" class="screen">
-  <div class="one-h"><span>💼</span><div>ನನ್ನ ಖಾತೆ<small>My Account</small></div></div>
-  <div class="mo-banner" id="h-month">—</div>
-  <div class="mo-sub" id="h-month-label"></div>
-  <div class="hstats">
-    <div class="hstat">
-      <div class="hstat-ic">🏦</div>
-      <div class="hstat-v" id="h-loan">₹0</div>
-      <div class="hstat-l">CURRENT LOAN</div>
-      <div class="hstat-lk kn">ಪ್ರಸ್ತುತ ಸಾಲ</div>
-    </div>
-    <div class="hstat">
-      <div class="hstat-ic">↩️</div>
-      <div class="hstat-v" id="h-loanret">₹0</div>
-      <div class="hstat-l">LOAN RETURNED</div>
-      <div class="hstat-lk kn">ಸಾಲ ಮರುಪಾವತಿ</div>
-    </div>
-    <div class="hstat">
-      <div class="hstat-ic">💰</div>
-      <div class="hstat-v" id="h-fee">₹0</div>
-      <div class="hstat-l">MEMBERSHIP FEE</div>
-      <div class="hstat-lk kn">ಸದಸ್ಯತ್ವ ಶುಲ್ಕ</div>
-    </div>
-    <div id="h-div-box" class="hstat">
-      <div class="hstat-ic">🎁</div>
-      <div class="hstat-v accent" id="h-div">₹0</div>
-      <div class="hstat-l">DIVIDEND</div>
-      <div class="hstat-lk kn">ಲಾಭಾಂಶ</div>
-      <span id="h-div-edit" class="hstat-edit" aria-hidden="true">✏️</span>
-    </div>
-  </div>
-  <button type="button" class="one-btn" onclick="goTab('mpay')">🧾 ತಿಂಗಳ ಪಾವತಿ ಮತ್ತು ರಸೀದಿ ನೋಡಿ<small>See monthly payments & receipts</small></button>
-  <div class="slabel">🧾 ನನ್ನ ರಸೀದಿಗಳು <span class="k">· My receipts</span></div>
-  <div id="myacct-rcpt" class="rc-list"></div>
-</div>
+<div id="s-myacct" class="screen"></div>
 
 <div id="s-reports" class="screen">
   <div class="one-h"><span>📊</span><div>ವರದಿ ಡೌನ್‌ಲೋಡ್<small>Download statements</small></div></div>
@@ -1463,7 +1428,40 @@ table tbody tr:hover{background:var(--rh-ivory-2);}
 
 <!-- MEMBER PAY (monthly table + requests) -->
 <div id="s-mpay" class="screen">
-  <div class="slabel" style="padding-top:1rem;">📊 Member Payment Status <span class="k">· ಸದಸ್ಯ ಪಾವತಿ ಸ್ಥಿತಿ</span></div>
+<div id="myacct-box">
+  <div class="one-h"><span>💼</span><div>ನನ್ನ ಖಾತೆ<small>My Account</small></div></div>
+  <div class="mo-banner" id="h-month">—</div>
+  <div class="mo-sub" id="h-month-label"></div>
+  <div class="hstats">
+    <div class="hstat">
+      <div class="hstat-ic">🏦</div>
+      <div class="hstat-v" id="h-loan">₹0</div>
+      <div class="hstat-l">CURRENT LOAN</div>
+      <div class="hstat-lk kn">ಪ್ರಸ್ತುತ ಸಾಲ</div>
+    </div>
+    <div class="hstat">
+      <div class="hstat-ic">↩️</div>
+      <div class="hstat-v" id="h-loanret">₹0</div>
+      <div class="hstat-l">LOAN RETURNED</div>
+      <div class="hstat-lk kn">ಸಾಲ ಮರುಪಾವತಿ</div>
+    </div>
+    <div class="hstat">
+      <div class="hstat-ic">💰</div>
+      <div class="hstat-v" id="h-fee">₹0</div>
+      <div class="hstat-l">MEMBERSHIP FEE</div>
+      <div class="hstat-lk kn">ಸದಸ್ಯತ್ವ ಶುಲ್ಕ</div>
+    </div>
+    <div id="h-div-box" class="hstat">
+      <div class="hstat-ic">🎁</div>
+      <div class="hstat-v accent" id="h-div">₹0</div>
+      <div class="hstat-l">DIVIDEND</div>
+      <div class="hstat-lk kn">ಲಾಭಾಂಶ</div>
+      <span id="h-div-edit" class="hstat-edit" aria-hidden="true">✏️</span>
+    </div>
+  </div>
+  <div id="myacct-rcpt" class="rc-list" style="display:none"></div>
+</div>
+  <div class="slabel" style="padding-top:1rem;">📊 ತಿಂಗಳ ಪಾವತಿ ಮತ್ತು ರಸೀದಿ <span class="k">· Monthly payments &amp; receipts</span></div>
 
   <!-- Treasurer/Admin member selector -->
   <div id="mpay-treasurer-bar" style="display:none;margin:0 1rem .8rem;">
@@ -1586,6 +1584,10 @@ table tbody tr:hover{background:var(--rh-ivory-2);}
     <div class="mi" role="button" tabindex="0" onclick="goTab('membership')"><div class="mi-ic">💰</div><div class="mi-tx"><strong>Membership &amp; Savings</strong><span>ಸದಸ್ಯತ್ವ ಮತ್ತು ಉಳಿತಾಯ</span></div><div class="mi-arr">›</div></div>
     <div class="mi" role="button" tabindex="0" onclick="goTab('donate')"><div class="mi-ic">🙏</div><div class="mi-tx"><strong>Donate · ದೇಣಿಗೆ ನೀಡಿ</strong><span>UPI / Bank Transfer</span></div><div class="mi-arr">›</div></div>
     <div class="mi" role="button" tabindex="0" onclick="goTab('requests')"><div class="mi-ic">📋</div><div class="mi-tx"><strong>My Requests</strong><span>ನನ್ನ ಮನವಿಗಳು</span></div><div class="mi-arr">›</div></div>
+  <section id="officer-today" class="me-off" style="display:none">
+    <div class="mi" role="button" tabindex="0" onclick="openHallBookings()"><div class="mi-ic">🏛️</div><div class="mi-tx"><strong>Hall bookings · ಸಭಾಂಗಣ ಬುಕಿಂಗ್</strong><span>Requests from the website · ಪದಾಧಿಕಾರಿಗಳಿಗೆ</span></div><span class="mi-badge" id="off-hall-badge" style="display:none">0</span><div class="mi-arr">›</div></div>
+    <div class="mi" role="button" tabindex="0" onclick="goTab('reports')"><div class="mi-ic">📊</div><div class="mi-tx"><strong>Statements · ವರದಿ ಡೌನ್‌ಲೋಡ್</strong><span>Fee, loans, donations, expenses · PDF / Excel</span></div><div class="mi-arr">›</div></div>
+  </section>
     <div id="m-memberview" class="mi" role="button" tabindex="0" style="display:none;background:#fff6ec;border:1px solid #f6c99a;" onclick="enterMemberView()"><div class="mi-ic">👁️</div><div class="mi-tx"><strong>View as Member</strong><span>ಸದಸ್ಯರ ನೋಟ · see the app like a normal member</span></div><div class="mi-arr">›</div></div>
     <div id="m-admin" class="mi" role="button" tabindex="0" style="display:none;background:#fff8f0;border:1px solid #ffd580;" onclick="openAdminPanel()"><div class="mi-ic">⚙️</div><div class="mi-tx"><strong>Admin Panel <span class="admin-badge">ADMIN</span></strong><span>Manage members &amp; content</span></div><div class="mi-arr">›</div></div>
     <div id="m-announce" class="mi" role="button" tabindex="0" style="display:none;background:#f3f6ff;border:1px solid #c9d3f5;" onclick="openAnnounceOnly()"><div class="mi-ic">📢</div><div class="mi-tx"><strong>Publish Announcement</strong><span>ಘೋಷಣೆ ಪ್ರಕಟಿಸಿ · WhatsApp / SMS</span></div><div class="mi-arr">›</div></div>
@@ -2237,9 +2239,9 @@ Vinayak Naik, 9880166445, 1990-05-12" style="resize:vertical;font-family:monospa
 <!-- BOTTOM NAV -->
 <nav class="bnav bnav6" aria-label="Main">
   <button class="bn active" id="bn-home" onclick="goTab('home')"><div class="bi">🏠</div><div class="blk">ಮುಖಪುಟ</div><div class="bl">Home</div></button>
-  <button class="bn" id="bn-myacct" onclick="goTab('myacct')"><div class="bi">💼</div><div class="blk">ಖಾತೆ</div><div class="bl">Account</div></button>
-  <button class="bn" id="bn-mpay" onclick="goTab('mpay')"><div class="bi">🧾</div><div class="blk">ಪಾವತಿ</div><div class="bl">Pay</div></button>
+  <button class="bn" id="bn-mpay" onclick="goTab('mpay')"><div class="bi">💼</div><div class="blk">ಖಾತೆ</div><div class="bl">Account</div></button>
   <button class="bn" id="bn-announcements" onclick="goTab('announcements')"><div class="bi">📢</div><div class="blk">ಸೂಚನೆ</div><div class="bl">Notices</div></button>
+  <button class="bn" id="bn-gallery" onclick="goTab('gallery')"><div class="bi">📸</div><div class="blk">ಫೋಟೋ</div><div class="bl">Photos</div></button>
   <button class="bn" id="bn-assoc" onclick="goTab('assoc')"><div class="bi">🏛️</div><div class="blk">ಸಂಘ</div><div class="bl">Sangha</div></button>
   <button class="bn" id="bn-profile" onclick="goTab('profile')"><div class="bi">👤</div><div class="blk">ನಾನು</div><div class="bl">Me</div></button>
 </nav>
@@ -3339,7 +3341,8 @@ window.goTab = function(t) {
   const nb = document.getElementById('bn-' + t);
   if (nb) nb.classList.add('active');
   // Members lives under Association now, so keep Association highlighted there
-  if (t === 'members') { const a = document.getElementById('bn-assoc'); if (a) a.classList.add('active'); }
+  if (t === 'members' || t === 'donations') { const a = document.getElementById('bn-assoc'); if (a) a.classList.add('active'); }
+  if (['membership','requests','donate','reports','admin'].includes(t)) { const a = document.getElementById('bn-profile'); if (a) a.classList.add('active'); }
   document.getElementById('s-' + t).scrollTop = 0;
   if (t === 'mpay') initMpayTab();
   if (t === 'assoc') loadAssocData();
@@ -4221,7 +4224,7 @@ function listenCountdown() {
     const nowMs = Date.now();
     const isExpired = e => (e.expiry && e.expiry < todayStr) || (e.date && new Date(e.date + 'T23:59:59').getTime() < nowMs);
     const upcoming = items.filter(e => !isExpired(e)).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
-    const expired = items.filter(isExpired).sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 4);
+    const expired = items.filter(isExpired).sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 30);
     const visible = [...upcoming, ...expired.map(e => ({ ...e, _expired: true }))];
     countdownTimers = []; cdCache = {}; row.innerHTML = '';
     const closedRow = document.getElementById('countdown-closed'); if (closedRow) closedRow.innerHTML = '';
@@ -4256,6 +4259,7 @@ function listenCountdown() {
       add.onclick = window.addCountdownEvent;
       row.appendChild(add);
     }
+    try { updateClosedMore(expired.length); } catch (e) {}
     tick();
   });
 }
@@ -8720,7 +8724,7 @@ window.donateToCampaign = function(id) {
 // ============ BACK BUTTON ON EVERY SCREEN (+ phone's Back button) ============
 const SCREEN_TITLES = {
   announcements: 'Announcements · ಘೋಷಣೆಗಳು', events: 'Events · ಕಾರ್ಯಕ್ರಮಗಳು', gallery: 'Gallery · ಚಿತ್ರಗಳು',
-  membership: 'Membership · ಸದಸ್ಯತ್ವ', mpay: 'Member Pay · ಸದಸ್ಯ ಪಾವತಿ', requests: 'My Requests · ನನ್ನ ಮನವಿಗಳು',
+  membership: 'Membership · ಸದಸ್ಯತ್ವ', mpay: 'My Account · ನನ್ನ ಖಾತೆ', requests: 'My Requests · ನನ್ನ ಮನವಿಗಳು',
   donate: 'Donate · ದೇಣಿಗೆ', profile: 'Me · ನಾನು', admin: 'Admin Panel · ಆಡಳಿತ', assoc: 'Association · ಸಂಘ',
   donations: 'Donations · ದೇಣಿಗೆಗಳು', members: 'Members · ಸದಸ್ಯರು', campaign: 'Campaign · ಅಭಿಯಾನ', myacct: 'My Account · ನನ್ನ ಖಾತೆ', reports: 'Statements · ವರದಿ'
 };
@@ -8740,6 +8744,7 @@ const _navStack = [];
 let _curTab = 'home', _navFromPop = false;
 const _baseGoTab = window.goTab;
 window.goTab = function(t) {
+  if (t === 'myacct') t = 'mpay';
   if (t !== _curTab) {
     if (!_navFromPop) {
       if (t === 'home') _navStack.length = 0; else _navStack.push(_curTab);
@@ -10717,51 +10722,104 @@ window.printDonationReceipt = function(id) {
   openReceiptWindow(card, 'Donation receipt ' + card.no);
 };
 
-// Admin: pick a month, then download every receipt of that month as ONE PDF
+// Finished events: show only the latest; tap to see all
+window.updateClosedMore = function(n) {
+  const w = document.getElementById('cd-closed-wrap'), b = document.getElementById('cd-closed-more'); if (!w || !b) return;
+  const open = w.classList.contains('open');
+  b.style.display = n > 1 ? 'block' : 'none';
+  b.textContent = open ? '▲ ಮುಚ್ಚಿ · Show less' : `▼ ಎಲ್ಲಾ ಮುಗಿದ ಕಾರ್ಯಕ್ರಮಗಳು (${n}) · See all`;
+};
+window.toggleClosedEvents = function() {
+  const w = document.getElementById('cd-closed-wrap'); if (!w) return;
+  w.classList.toggle('open');
+  updateClosedMore(document.getElementById('countdown-closed').children.length);
+};
+
+// Admin / Secretary: all receipts in ONE PDF — one month, a period, or from the start
 window.openBulkReceipts = function(kind) {
   if (!canReceipts()) { showToast('Not allowed · ಅನುಮತಿ ಇಲ್ಲ'); return; }
   let sh = document.getElementById('rcpt-sheet');
   if (!sh) {
     sh = document.createElement('div'); sh.id = 'rcpt-sheet';
     sh.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(41,37,36,.45);display:flex;align-items:flex-end;justify-content:center;';
-    sh.innerHTML = `<div style="width:100%;max-width:520px;background:#fff;border-radius:24px 24px 0 0;border-top:3px solid #B99553;padding:1rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom,0px));">
-      <h3 id="rcpt-h" style="font-size:1.02rem;color:#641F2B;margin:0 0 .3rem;"></h3>
-      <div style="font-size:.78rem;color:#78716C;margin-bottom:.7rem;">One PDF with all receipts of the month (2 per page) · ತಿಂಗಳ ಎಲ್ಲಾ ರಸೀದಿಗಳು ಒಂದೇ PDF ನಲ್ಲಿ</div>
-      <label class="fl">Month · ತಿಂಗಳು</label><input class="li" type="month" id="rcpt-month">
-      <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:.5rem;margin-top:.8rem;">
-        <button class="btn-post" style="margin:0;background:#fff;color:#641F2B;border:1.5px solid #e7dcc6;" onclick="document.getElementById('rcpt-sheet').style.display='none'">Cancel · ರದ್ದು</button>
-        <button class="btn-post" style="margin:0;" id="rcpt-go">📑 Download PDF</button>
-      </div></div>`;
     sh.addEventListener('click', e => { if (e.target === sh) sh.style.display = 'none'; });
     document.body.appendChild(sh);
   }
-  document.getElementById('rcpt-h').textContent = kind === 'donation' ? '📑 All donation receipts · ದೇಣಿಗೆ ರಸೀದಿಗಳು' : '📑 All member receipts · ಸದಸ್ಯರ ರಸೀದಿಗಳು';
-  const mi = document.getElementById('rcpt-month');
-  if (!mi.value) mi.value = new Date().toLocaleDateString('en-CA').slice(0, 7);
-  document.getElementById('rcpt-go').onclick = () => { const mo = mi.value; if (!mo) { showToast('Select month · ತಿಂಗಳು ಆಯ್ಕೆಮಾಡಿ'); return; } sh.style.display = 'none'; downloadBulkReceipts(kind, mo); };
+  const cur = new Date().toLocaleDateString('en-CA').slice(0, 7);
+  const don = kind === 'donation';
+  sh.innerHTML = `<div style="width:100%;max-width:520px;background:#fff;border-radius:24px 24px 0 0;border-top:3px solid #B99553;padding:1rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom,0px));">
+      <h3 style="font-size:1.05rem;color:#641F2B;margin:0 0 .3rem;font-family:'Noto Sans Kannada',sans-serif">${don ? '📑 ಎಲ್ಲಾ ದೇಣಿಗೆ ರಸೀದಿಗಳು · All donation receipts' : '📑 ಎಲ್ಲಾ ಸದಸ್ಯರ ರಸೀದಿ · All members\' receipts'}</h3>
+      <div style="font-size:.78rem;color:#78716C;margin-bottom:.6rem;">One single PDF · ಒಂದೇ PDF ಫೈಲ್</div>
+      <div class="bk-mode">
+        <button type="button" data-m="month" class="on">ಒಂದು ತಿಂಗಳು<small>One month</small></button>
+        <button type="button" data-m="range">ಅವಧಿ<small>From – To</small></button>
+        <button type="button" data-m="start">ಆರಂಭದಿಂದ<small>From the start</small></button>
+      </div>
+      <div id="bk-month"><label class="fl">Month · ತಿಂಗಳು</label><input class="li" type="month" id="rcpt-month" value="${cur}"></div>
+      <div id="bk-range" style="display:none;grid-template-columns:1fr 1fr;gap:.5rem;">
+        <div><label class="fl">From · ಇಂದ</label><input class="li" type="month" id="rcpt-from" value="${cur.slice(0,4)}-01"></div>
+        <div><label class="fl">To · ವರೆಗೆ</label><input class="li" type="month" id="rcpt-to" value="${cur}"></div>
+      </div>
+      <div id="bk-start" style="display:none;font-size:.82rem;color:#3A2A24;background:#FBF6EC;border-radius:10px;padding:.6rem .7rem;">
+        ${don ? 'Every donation receipt from the first record till today.<br>ಮೊದಲಿನಿಂದ ಇಂದಿನವರೆಗಿನ ಎಲ್ಲಾ ದೇಣಿಗೆ ರಸೀದಿಗಳು.' : 'One receipt per member with every month from their first payment till today.<br>ಪ್ರತಿ ಸದಸ್ಯರಿಗೆ ಮೊದಲ ಪಾವತಿಯಿಂದ ಇಂದಿನವರೆಗೆ ಒಂದು ರಸೀದಿ.'}</div>
+      <div id="bk-note" style="display:none;font-size:.74rem;color:#78716C;margin-top:.4rem;">${don ? '' : 'Each member gets one consolidated receipt for the period · ಪ್ರತಿ ಸದಸ್ಯರಿಗೆ ಒಂದು ಒಟ್ಟು ರಸೀದಿ'}</div>
+      <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:.5rem;margin-top:.8rem;">
+        <button class="btn-post" style="margin:0;background:#fff;color:#641F2B;border:1.5px solid #e7dcc6;" id="rcpt-cancel">Cancel · ರದ್ದು</button>
+        <button class="btn-post" style="margin:0;" id="rcpt-go">📑 Download PDF</button>
+      </div></div>`;
+  let mode = 'month';
+  sh.querySelectorAll('.bk-mode button').forEach(b => b.onclick = () => {
+    mode = b.dataset.m;
+    sh.querySelectorAll('.bk-mode button').forEach(x => x.classList.toggle('on', x === b));
+    sh.querySelector('#bk-month').style.display = mode === 'month' ? 'block' : 'none';
+    sh.querySelector('#bk-range').style.display = mode === 'range' ? 'grid' : 'none';
+    sh.querySelector('#bk-start').style.display = mode === 'start' ? 'block' : 'none';
+    sh.querySelector('#bk-note').style.display = (mode !== 'month' && !don) ? 'block' : 'none';
+  });
+  sh.querySelector('#rcpt-cancel').onclick = () => { sh.style.display = 'none'; };
+  sh.querySelector('#rcpt-go').onclick = () => {
+    let spec;
+    if (mode === 'month') { const mo = sh.querySelector('#rcpt-month').value; if (!mo) { showToast('Select month · ತಿಂಗಳು ಆಯ್ಕೆಮಾಡಿ'); return; } spec = { mode, from: mo, to: mo }; }
+    else if (mode === 'range') { const f = sh.querySelector('#rcpt-from').value, t = sh.querySelector('#rcpt-to').value;
+      if (!f || !t || t < f) { showToast('Check the months · ತಿಂಗಳು ಪರಿಶೀಲಿಸಿ'); return; } spec = { mode, from: f, to: t }; }
+    else spec = { mode, from: '2000-01', to: cur };
+    sh.style.display = 'none'; downloadBulkReceipts(kind, spec);
+  };
   sh.style.display = 'flex';
 };
 
-async function downloadBulkReceipts(kind, mo) {
+async function downloadBulkReceipts(kind, spec) {
   if (!canReceipts()) { showToast('Not allowed · ಅನುಮತಿ ಇಲ್ಲ'); return; }
+  if (typeof spec === 'string') spec = { mode: 'month', from: spec, to: spec };
+  const { mode, from, to } = spec;
   showLoader(true);
   let cards = [];
   try {
     if (kind === 'donation') {
       const snap = await getDocs(collection(db, 'donations'));
       const list = []; snap.forEach(d => list.push({ id: d.id, ...d.data() }));
-      list.filter(d => String(d.date || '').slice(0, 7) === mo && Number(d.amount) > 0)
+      list.filter(d => { const k = String(d.date || '').slice(0, 7); return k && k >= from && k <= to && Number(d.amount) > 0; })
         .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.donorName || '').localeCompare(String(b.donorName || '')))
         .forEach(d => cards.push(donationReceiptData(d)));
     } else {
       const snap = await getDocs(collection(db, 'members'));
       const list = []; snap.forEach(d => { const m = d.data(); if (m.status === 'approved') list.push({ id: d.id, ...m }); });
       list.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-      list.forEach(m => { const r = memberReceiptData(m, mo); if (r.sum > 0) cards.push(r.card); });
+      list.forEach(m => {
+        if (mode === 'month') { const r = memberReceiptData(m, from); if (r.sum > 0) cards.push(r.card); return; }
+        let f = from;
+        if (mode === 'start') {
+          const h = m.monthlyHistory || {};
+          const ks = Object.keys(h).filter(k => /^\d{4}-\d{2}$/.test(k) && (Number(h[k].fee || 0) || Number(h[k].loanReturned || 0) || Number(h[k].fine || 0))).sort();
+          if (!ks.length) return; f = ks[0];
+        }
+        const r = consolidatedData(m, f, to); if (r.sum > 0) cards.push(r.card);
+      });
     }
   } catch (e) { showLoader(false); showToast('Failed to load records'); return; }
-  const label = new Date(mo + '-01').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
-  if (!cards.length) { showLoader(false); showToast(`No ${kind === 'donation' ? 'donations' : 'payments'} recorded in ${label}`); return; }
+  const ml = k => new Date(k + '-01').toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+  const label = mode === 'month' ? ml(from) : mode === 'start' ? 'from the start' : `${ml(from)} – ${ml(to)}`;
+  if (!cards.length) { showLoader(false); showToast(`No ${kind === 'donation' ? 'donations' : 'payments'} recorded · ${label}`); return; }
   try {
     await loadPdfLibraries();
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
@@ -10771,25 +10829,35 @@ async function downloadBulkReceipts(kind, mo) {
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
     const W = 210, H = 297, M = 12, slotH = (H - M * 2) / 2, boxW = W - M * 2;
+    let slot = 0, first = true;   // slot 0 = top half, 1 = bottom half
     for (let i = 0; i < cards.length; i++) {
       holder.innerHTML = receiptCardHtml(cards[i]);
-      const el = holder.firstElementChild;
-      const cv = await html2canvas(el, { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true });
+      const cv = await html2canvas(holder.firstElementChild, { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true });
       const ratio = cv.height / cv.width;
-      let w = boxW, h = w * ratio; if (h > slotH - 8) { h = slotH - 8; w = h / ratio; }
-      if (i > 0 && i % 2 === 0) pdf.addPage('a4', 'portrait');
-      const top = M + (i % 2) * slotH + 4;
-      pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', (W - w) / 2, top, w, h, undefined, 'FAST');
-      if (i % 2 === 0 && i + 1 < cards.length) { pdf.setDrawColor(185, 149, 83); pdf.setLineDashPattern([2, 2], 0); pdf.line(M, M + slotH, W - M, M + slotH); pdf.setLineDashPattern([], 0); }
+      let w = boxW, h = w * ratio;
+      const big = h > slotH - 8;          // tall receipt (many months) → its own page
+      if (big) {
+        if (!first) pdf.addPage('a4', 'portrait');
+        if (h > H - M * 2) { h = H - M * 2; w = h / ratio; }
+        pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', (W - w) / 2, M, w, h, undefined, 'FAST');
+        slot = 2;
+      } else {
+        if (!first && slot !== 1) { pdf.addPage('a4', 'portrait'); slot = 0; }
+        if (slot === 1) { pdf.setDrawColor(185, 149, 83); pdf.setLineDashPattern([2, 2], 0); pdf.line(M, M + slotH, W - M, M + slotH); pdf.setLineDashPattern([], 0); }
+        pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', (W - w) / 2, M + slot * slotH + 4, w, h, undefined, 'FAST');
+        slot = slot === 0 ? 1 : 2;
+      }
+      first = false;
     }
     holder.remove();
-    const name = `${kind === 'donation' ? 'Donation' : 'Member'}_Receipts_${mo}.pdf`;
+    const tag = mode === 'month' ? from : mode === 'start' ? 'all_till_' + to : from + '_to_' + to;
+    const name = `${kind === 'donation' ? 'Donation' : 'Member'}_Receipts_${tag}.pdf`;
     const url = URL.createObjectURL(pdf.output('blob'));
     const a = document.createElement('a'); a.href = url; a.download = name; a.style.display = 'none';
     document.body.appendChild(a); a.click();
     setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
     showLoader(false);
-    showToast(`✅ ${cards.length} receipts downloaded · ${label}`);
+    showToast(`✅ ${cards.length} receipts in one PDF · ${label}`);
   } catch (e) {
     console.error(e); showLoader(false); showToast('PDF could not be generated. Please try again.');
   }
