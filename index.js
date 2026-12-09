@@ -519,7 +519,7 @@ exports.verifyReceipt = functions.https.onRequest(async (req, res) => {
   const q = req.query || {};
   const t = String(q.t || ''), id = String(q.u || q.i || ''), shown = Number(q.a), no = String(q.r || '').slice(0, 40);
   const bad = msg => res.status(200).send(vPage('bad', '', [], msg || 'This receipt was not issued by the Sangha, or its code is damaged. Please contact the Secretary or Treasurer. · ಈ ರಸೀದಿ ಸಂಘದಿಂದ ನೀಡಿದ್ದಲ್ಲ.', no));
-  if (!/^[A-Za-z0-9_-]{6,64}$/.test(id) || !['p', 'd', 'ls', 'lc'].includes(t)) return bad();
+  if (!/^[A-Za-z0-9_-]{6,64}$/.test(id) || !['p', 'd', 'ls', 'lc', 'c'].includes(t)) return bad();
   try {
     let title = '', rows = [], total = null, label = '';
     if (t === 'd') {
@@ -532,7 +532,15 @@ exports.verifyReceipt = functions.https.onRequest(async (req, res) => {
       const s = await db.collection('members').doc(id).get();
       if (!s.exists) return bad();
       const m = s.data(), name = vEsc(m.name || '') + (m.nameKn ? ' / ' + vEsc(m.nameKn) : '');
-      if (t === 'p') {
+      if (t === 'c') {
+        const f = String(q.f || ''), e = String(q.e || '');
+        if (!/^\d{4}-\d{2}$/.test(f) || !/^\d{4}-\d{2}$/.test(e) || e < f) return bad();
+        let tf = 0, tl = 0, tn = 0, n = 0;
+        Object.entries(m.monthlyHistory || {}).forEach(([k, h]) => { if (k >= f && k <= e) { const a = Number(h.fee || 0), b = Number(h.loanReturned || 0), c = Number(h.fine || 0); if (a || b || c) n++; tf += a; tl += b; tn += c; } });
+        if (!n) return bad();
+        title = 'Consolidated payment receipt · ಒಟ್ಟು ಪಾವತಿ ರಸೀದಿ'; total = Math.round((tf + tl + tn) * 100) / 100; label = 'Grand total · ಒಟ್ಟು';
+        rows = [['Member · ಸದಸ್ಯರು', name], ['Period · ಅವಧಿ', `${vYm(f)} → ${vYm(e)}`], ['Months with payments', String(n)], ['Total fee · ಶುಲ್ಕ', vMoney(tf)], ['Total loan repaid · ಸಾಲ ಮರುಪಾವತಿ', vMoney(tl)], ['Total fine · ದಂಡ', vMoney(tn)]];
+      } else if (t === 'p') {
         const mo = String(q.m || ''); const h = (m.monthlyHistory || {})[mo];
         if (!/^\d{4}-\d{2}$/.test(mo) || !h) return bad();
         const fee = Number(h.fee || 0), loan = Number(h.loanReturned || 0), fine = Number(h.fine || 0);
