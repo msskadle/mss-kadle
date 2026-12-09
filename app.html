@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#641F2B">
+<meta name="theme-color" content="#4A1620">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MSS Kadle">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1043,6 +1043,86 @@ table tbody tr:hover{background:var(--rh-ivory-2);}
 .hs-add{background:#fff;border:1px solid var(--rh-line,#eadfc7);border-radius:16px;padding:.8rem .9rem;margin-bottom:.6rem;display:none}
 .hs-add .g2{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
 </style>
+<style id="theme-signature">
+/* ================= APP THEME · SIGNATURE (matches the website) ================= */
+:root{--sg-gold:linear-gradient(135deg,#D8B878 0%,#B99553 50%,#987338 100%);--sg-maroon:linear-gradient(135deg,#7A2633 0%,#641F2B 55%,#4A1620 100%);}
+.screen{background-color:#FBF5EA!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23B99553' stroke-opacity='.10' stroke-width='1'%3E%3Ccircle cx='60' cy='60' r='22'/%3E%3Cpath d='M60 30c8 12 8 48 0 60M30 60c12-8 48-8 60 0M39 39c14 3 39 28 42 42M81 39c-3 14-28 39-42 42'/%3E%3C/g%3E%3C/svg%3E")!important;background-attachment:local!important}
+/* top bar */
+.topbar{background:linear-gradient(180deg,#5A1A26 0%,#4A1620 100%)!important;border-bottom:1px solid rgba(216,184,120,.6)!important;box-shadow:0 8px 24px -16px rgba(46,11,18,.9)}
+.topbar img{box-shadow:0 0 0 2px #D8B878;border-radius:50%}
+/* home hero: Ganapati photo under a maroon shade (falls back to plain maroon) */
+#s-home .hero{background:linear-gradient(180deg,rgba(46,11,18,.30) 0%,rgba(64,16,26,.62) 38%,rgba(58,15,24,.94) 78%,#3A0F18 100%),url('hero-bg.jpg') center 42%/cover no-repeat,#4A1620!important;
+  border-radius:0 0 28px 28px!important;box-shadow:0 18px 40px -26px rgba(46,11,18,.9)!important;border-bottom:2px solid #B99553!important}
+#s-home .hero::before,#s-home .hero::after{opacity:.35}
+#s-home .hero .hero-greet{color:#FFF8EA!important;text-shadow:0 2px 16px rgba(0,0,0,.45)}
+#s-home .hero .hero-greet::after{content:'';display:block;width:64px;height:3px;border-radius:3px;margin-top:.55rem;background:var(--sg-gold)}
+#s-home .hero .hero-tagline,#s-home .hero .hero-tagline *{color:#F3E2B8!important}
+#s-home .hero .hero-kicker{color:#E7CF95!important;letter-spacing:.14em}
+#s-home .hero .hero-loc{background:rgba(255,255,255,.08)!important;border:1px solid rgba(216,184,120,.55)!important;color:#FFF3DC!important;backdrop-filter:blur(6px)}
+/* section labels */
+.slabel{color:#641F2B!important}
+.slabel::after{height:2px!important;border-radius:2px;background:linear-gradient(90deg,#B99553,rgba(185,149,83,0))!important}
+/* quick tiles */
+.qgrid .qi{background:linear-gradient(180deg,#FFFFFF,#FFFBF3)!important;border:1px solid #EADFCB!important;border-radius:20px!important;box-shadow:0 1px 0 #fff inset,0 14px 28px -22px rgba(100,31,43,.6)!important}
+.qgrid .qi .qii{background:var(--sg-maroon)!important;border-radius:16px!important;border:none!important;box-shadow:0 8px 18px -10px rgba(100,31,43,.9),0 0 0 2px rgba(216,184,120,.6) inset!important}
+.qgrid .qi .qil{color:#641F2B!important;font-weight:800}
+/* cards */
+.card,.hall-entry,.ev-card,.req-card,.mi,.bal-mini,.hb-item{border-radius:20px!important;border:1px solid #EADFCB!important;box-shadow:0 1px 0 #fff inset,0 16px 34px -28px rgba(100,31,43,.6)!important}
+.hall-entry .he-i{background:var(--sg-maroon);border-radius:14px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;box-shadow:0 0 0 2px rgba(216,184,120,.6) inset}
+/* buttons */
+.btn-post{background:var(--sg-maroon)!important;box-shadow:0 0 0 1px rgba(216,184,120,.35) inset,0 12px 24px -14px rgba(100,31,43,.95)!important}
+.btn-post:active{transform:scale(.98)}
+/* balance numbers */
+.bal-card .bv,.bmv,.hstat-v{color:#641F2B!important}
+/* profile header */
+.ph{background:linear-gradient(180deg,rgba(46,11,18,.0),rgba(46,11,18,.25)),var(--sg-maroon)!important;border:1px solid #B99553!important}
+.ph .pav{box-shadow:0 0 0 3px #D8B878,0 10px 24px -10px rgba(0,0,0,.6)!important}
+/* bottom nav: floating frosted glass, maroon active pill */
+.bnav{background:rgba(255,251,243,.86)!important;backdrop-filter:saturate(1.5) blur(16px)!important;-webkit-backdrop-filter:saturate(1.5) blur(16px)!important;border:1px solid #EADFCB!important;border-top:1px solid #EADFCB!important;box-shadow:0 18px 40px -18px rgba(58,15,24,.55)!important}
+.bnav .bn.active{background:var(--sg-maroon)!important;border-radius:16px!important;box-shadow:0 8px 18px -10px rgba(100,31,43,.95)}
+.bnav .bn.active .bl,.bnav .bn.active .blk{color:#F3E2B8!important}
+/* login screen */
+#s-login .hero,.login-hero{background:linear-gradient(180deg,rgba(46,11,18,.35),#3A0F18),url('hero-bg.jpg') center 30%/cover no-repeat,#4A1620!important}
+
+#s-home #bday-banner + .slabel{display:none!important}
+/* ===== Home 2.0 ===== */
+#s-home .hero{padding-bottom:3.6rem!important}
+.acct{position:relative;margin:-2.6rem var(--gutter,1rem) 1rem;border-radius:24px;padding:1rem 1rem .85rem;color:#FFF6E4;z-index:2;
+  background:radial-gradient(120% 140% at 100% 0%,rgba(216,184,120,.28),transparent 55%),linear-gradient(135deg,#7A2633 0%,#641F2B 50%,#3E111B 100%);
+  border:1px solid rgba(216,184,120,.75);box-shadow:0 22px 44px -22px rgba(46,11,18,.95),0 1px 0 rgba(255,255,255,.12) inset}
+.acct-top{display:flex;justify-content:space-between;align-items:flex-start;gap:.6rem;margin-bottom:.7rem}
+.acct-t{font-weight:800;font-size:.98rem;color:#FFF6E4}.acct-t .k{color:#E7CF95;font-weight:700;font-size:.85rem}
+.acct-s{font-size:.74rem;color:#E9D9BB;margin-top:.1rem}
+.acct-chip{font-size:.72rem;font-weight:800;border-radius:999px;padding:.32rem .65rem;white-space:nowrap;background:rgba(255,255,255,.12);border:1px solid rgba(216,184,120,.6)}
+.acct-chip.ok{background:#E3F1E8;color:#1F5A3A;border-color:#9BC9AE}.acct-chip.due{background:#FFF1D6;color:#8A5300;border-color:#F0C674}
+.acct .hstats{display:grid!important;grid-template-columns:1fr 1fr;gap:.5rem;margin:0!important;padding:0!important}
+.acct .hstat{background:rgba(255,255,255,.07)!important;border:1px solid rgba(216,184,120,.35)!important;border-radius:16px!important;padding:.65rem .7rem!important;box-shadow:none!important;text-align:left!important;align-items:flex-start!important;min-height:0!important}
+.acct .hstat-ic{display:none!important}
+.acct .hstat-v{color:#FFF8EA!important;font-size:1.32rem!important;font-weight:800!important;line-height:1.15;order:2}
+.acct .hstat-v.accent{color:#F3E2B8!important}
+.acct .hstat-l{color:#E7CF95!important;font-size:.66rem!important;letter-spacing:.08em;order:1}
+.acct .hstat-lk{color:#E9D9BB!important;font-size:.68rem!important;order:3}
+.acct .hstat-edit{filter:grayscale(1) brightness(2)}
+.acct-actions{display:grid;grid-template-columns:1.35fr 1fr;gap:.5rem;margin-top:.7rem}
+.acct-actions button{display:flex;align-items:center;gap:.45rem;justify-content:center;border:none;border-radius:14px;min-height:48px;padding:.45rem .6rem;font:inherit;font-weight:800;font-size:.84rem;cursor:pointer;text-align:left}
+.acct-actions button span{display:flex;flex-direction:column;line-height:1.15}.acct-actions small{font-size:.66rem;font-weight:600;opacity:.85}
+.acct-actions button:first-child{background:linear-gradient(135deg,#D8B878,#B99553 55%,#987338);color:#3A0F18}
+.acct-actions button:last-child{background:rgba(255,255,255,.1);color:#FFF6E4;border:1px solid rgba(216,184,120,.6)}
+.officer{margin:0 var(--gutter,1rem) .9rem;background:#fff;border:1px solid #EADFCB;border-radius:20px;padding:.75rem;box-shadow:0 16px 34px -28px rgba(100,31,43,.6)}
+.off-t{font-weight:800;color:#641F2B;font-size:.86rem;margin:0 0 .55rem .15rem}.off-t .k{color:#9C7A3C;font-weight:700}
+.off-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:.45rem}
+.off-row button{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:.3rem;border:1px solid #EADFCB;background:#FFFBF3;border-radius:14px;padding:.6rem;font:inherit;cursor:pointer;min-height:74px;text-align:left;color:#231C1A}
+.off-row button b{font-size:1.15rem}.off-row button span{font-weight:800;font-size:.78rem;line-height:1.2;color:#641F2B;display:flex;flex-direction:column}.off-row small{font-weight:600;color:#6E655D;font-size:.66rem}
+.off-badge{position:absolute;top:8px;right:8px;background:#B42318;color:#fff;font-style:normal;font-weight:800;font-size:.7rem;min-width:20px;height:20px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0 .35rem}
+#hall-entry{display:none!important}
+.qgrid.qgrid8{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:.5rem!important;padding:0 var(--gutter,1rem)!important}
+.qgrid8 .qi{min-height:88px!important;padding:.6rem .2rem!important}
+.qgrid8 .qi .qii{width:44px!important;height:44px!important;font-size:1.3rem!important}
+.qgrid8 .qil{font-size:.76rem!important;line-height:1.2}.qgrid8 .qilk{font-size:.64rem!important}
+/* readability */
+.bn .bl{font-size:.72rem!important}.bn .blk{font-size:.64rem!important}
+.slabel{font-size:.86rem!important}
+</style>
 </head>
 <body>
 
@@ -1150,31 +1230,12 @@ table tbody tr:hover{background:var(--rh-ivory-2);}
   <!-- Birthday banner (shown conditionally) -->
   <div id="bday-banner"></div>
 
-  <!-- Countdown -->
-  <div class="slabel">⏱ Event Countdown · ಕ್ಷಣ ಗಣನೆ</div>
-  <div class="cd-row" id="countdown-row"></div>
-
-  <!-- Quick grid -->
-  <div class="qgrid">
-    <div class="qi" role="button" tabindex="0" onclick="goTab('events')"><div class="qii">📅</div><div class="qil">Events<span class="qilk">ಕಾರ್ಯಕ್ರಮ</span></div></div>
-    <div class="qi" role="button" tabindex="0" onclick="goTab('gallery')"><div class="qii">📸</div><div class="qil">Gallery<span class="qilk">ಚಿತ್ರ</span></div></div>
-    <div class="qi" role="button" tabindex="0" onclick="goTab('membership')"><div class="qii">💰</div><div class="qil">Membership<span class="qilk">ಸದಸ್ಯತ್ವ</span></div></div>
-    <div class="qi" role="button" tabindex="0" onclick="goTab('donate')"><div class="qii">🙏</div><div class="qil">Donate<span class="qilk">ದೇಣಿಗೆ</span></div></div>
-  </div>
-
-  <button type="button" id="hall-entry" class="hall-entry" style="display:none" onclick="openHallBookings()">
-    <span class="he-i">🏛️</span><span class="he-t"><b>Hall bookings · ಸಭಾಂಗಣ ಬುಕಿಂಗ್</b><small id="hall-entry-sub">Requests from the website</small></span>
-    <span class="he-b" id="hall-badge" style="display:none">0</span><span class="he-a">›</span>
-  </button>
-  <!-- Latest notices (filled from the live announcements feed) -->
-  <div id="home-ann-wrap" style="display:none;">
-    <div class="slabel">📢 Important Notices <span class="k">· ಪ್ರಮುಖ ಸೂಚನೆಗಳು</span></div>
-    <div class="home-sec" id="home-ann"></div>
-  </div>
-
-
-  <!-- Member financial summary -->
-  <div class="slabel">💼 My Account <span class="k">· ನನ್ನ ಖಾತೆ</span></div>
+  <!-- My account card (bank-style) -->
+  <section class="acct" aria-label="My account">
+    <div class="acct-top">
+      <div><div class="acct-t">💼 My Account <span class="k">· ನನ್ನ ಖಾತೆ</span></div><div class="acct-s" id="h-month-label">This month · ಈ ತಿಂಗಳು</div></div>
+      <span class="acct-chip" id="h-month">—</span>
+    </div>
   <div class="hstats">
     <div class="hstat">
       <div class="hstat-ic">🏦</div>
@@ -1202,6 +1263,49 @@ table tbody tr:hover{background:var(--rh-ivory-2);}
       <span id="h-div-edit" class="hstat-edit" aria-hidden="true">✏️</span>
     </div>
   </div>
+
+    <div class="acct-actions">
+      <button type="button" onclick="goTab('mpay')">🧾 <span>My payments & receipts<small>ನನ್ನ ಪಾವತಿ, ರಸೀದಿ</small></span></button>
+      <button type="button" onclick="goTab('donate')">🙏 <span>Donate<small>ದೇಣಿಗೆ ನೀಡಿ</small></span></button>
+    </div>
+  </section>
+
+  <!-- Officer shortcuts (Admin / Treasurer / Secretary) -->
+  <section class="officer" id="officer-today" style="display:none" aria-label="Officer shortcuts">
+    <div class="off-t">⚡ Today's work <span class="k">· ಇಂದಿನ ಕೆಲಸ</span></div>
+    <div class="off-row">
+      <button type="button" onclick="goTab('mpay')"><b>➕</b><span>Record payment<small>ಪಾವತಿ ದಾಖಲಿಸಿ</small></span></button>
+      <button type="button" onclick="openHallBookings()"><b>🏛️</b><span>Hall bookings<small>ಸಭಾಂಗಣ</small></span><i class="off-badge" id="off-hall-badge" style="display:none">0</i></button>
+      <button type="button" class="off-admin" style="display:none" onclick="openAdminPanel()"><b>⚙️</b><span>Admin Panel<small>ಆಡಳಿತ</small></span></button>
+    </div>
+  </section>
+
+  <!-- Quick actions -->
+  <div class="slabel">✨ Quick actions <span class="k">· ತ್ವರಿತ ಆಯ್ಕೆಗಳು</span></div>
+  <div class="qgrid qgrid8">
+    <div class="qi" role="button" tabindex="0" onclick="goTab('events')"><div class="qii">📅</div><div class="qil">Events<span class="qilk">ಕಾರ್ಯಕ್ರಮ</span></div></div>
+    <div class="qi" role="button" tabindex="0" onclick="goTab('announcements')"><div class="qii">📢</div><div class="qil">Notices<span class="qilk">ಸೂಚನೆಗಳು</span></div></div>
+    <div class="qi" role="button" tabindex="0" onclick="goTab('membership')"><div class="qii">💰</div><div class="qil">Savings<span class="qilk">ಸದಸ್ಯತ್ವ</span></div></div>
+    <div class="qi" role="button" tabindex="0" onclick="goTab('donate')"><div class="qii">🙏</div><div class="qil">Donate<span class="qilk">ದೇಣಿಗೆ</span></div></div>
+    <div class="qi" role="button" tabindex="0" onclick="goTab('gallery')"><div class="qii">📸</div><div class="qil">Gallery<span class="qilk">ಚಿತ್ರ</span></div></div>
+    <div class="qi" role="button" tabindex="0" onclick="goTab('donations')"><div class="qii">🎁</div><div class="qil">Donations<span class="qilk">ದೇಣಿಗೆಗಳು</span></div></div>
+    <div class="qi" role="button" tabindex="0" onclick="goTab('assoc')"><div class="qii">🏛️</div><div class="qil">Sangha<span class="qilk">ಸಂಘ</span></div></div>
+    <div class="qi" role="button" tabindex="0" onclick="goTab('requests')"><div class="qii">📝</div><div class="qil">Requests<span class="qilk">ಮನವಿಗಳು</span></div></div>
+  </div>
+
+  <button type="button" id="hall-entry" class="hall-entry" style="display:none" onclick="openHallBookings()">
+    <span class="he-i">🏛️</span><span class="he-t"><b>Hall bookings · ಸಭಾಂಗಣ ಬುಕಿಂಗ್</b><small id="hall-entry-sub">Requests from the website</small></span>
+    <span class="he-b" id="hall-badge" style="display:none">0</span><span class="he-a">›</span>
+  </button>
+  <!-- Latest notices (filled from the live announcements feed) -->
+  <div id="home-ann-wrap" style="display:none;">
+    <div class="slabel">📢 Important Notices <span class="k">· ಪ್ರಮುಖ ಸೂಚನೆಗಳು</span></div>
+    <div class="home-sec" id="home-ann"></div>
+  </div>
+
+  <!-- Countdown -->
+  <div class="slabel">⏱ Upcoming events · ಕ್ಷಣ ಗಣನೆ</div>
+  <div class="cd-row" id="countdown-row"></div>
 
   <div class="vcode-card" id="voter-code-card" style="display:none;">
     <div class="vcode-ic" aria-hidden="true">🔐</div>
@@ -2047,10 +2151,9 @@ Vinayak Naik, 9880166445, 1990-05-12" style="resize:vertical;font-family:monospa
 <!-- BOTTOM NAV -->
 <nav class="bnav" aria-label="Main">
   <button class="bn active" id="bn-home" onclick="goTab('home')"><div class="bi">🏠</div><div class="bl">Home</div><div class="blk">ಮುಖಪುಟ</div></button>
-  <button class="bn" id="bn-mpay" onclick="goTab('mpay')"><div class="bi">📊</div><div class="bl">Member Pay</div><div class="blk">ಸದಸ್ಯ ಪಾವತಿ</div></button>
-  <button class="bn" id="bn-assoc" onclick="goTab('assoc')"><div class="bi">🏛️</div><div class="bl">Association</div><div class="blk">ಸಂಘ</div></button>
-  <button class="bn" id="bn-donations" onclick="goTab('donations')"><div class="bi">🎁</div><div class="bl">Donations</div><div class="blk">ದೇಣಿಗೆ</div></button>
-  <button class="bn" id="bn-gallery" onclick="goTab('gallery')"><div class="bi">📸</div><div class="bl">Gallery</div><div class="blk">ಚಿತ್ರ</div></button>
+  <button class="bn" id="bn-mpay" onclick="goTab('mpay')"><div class="bi">🧾</div><div class="bl">My Pay</div><div class="blk">ಪಾವತಿ</div></button>
+  <button class="bn" id="bn-announcements" onclick="goTab('announcements')"><div class="bi">📢</div><div class="bl">Notices</div><div class="blk">ಸೂಚನೆ</div></button>
+  <button class="bn" id="bn-assoc" onclick="goTab('assoc')"><div class="bi">🏛️</div><div class="bl">Sangha</div><div class="blk">ಸಂಘ</div></button>
   <button class="bn" id="bn-profile" onclick="goTab('profile')"><div class="bi">👤</div><div class="bl">Me</div><div class="blk">ನಾನು</div></button>
 </nav>
 
@@ -3010,6 +3113,7 @@ onAuthStateChanged(auth, async (user) => {
       isTreasurer = isLoanManager; // display-only alias
     }
     try { initHallEntry(); } catch (e) { console.warn(e); }
+    try { initOfficerStrip(); } catch (e) {}
     updateDoc(doc(db, 'members', user.uid), { lastLogin: serverTimestamp() }).catch(() => {});
     if (isAdmin) { // keep every member's mobile linked for OTP login (runs quietly, once per session)
       let done = false; try { done = sessionStorage.getItem('otp-sync') === '1'; } catch (e) {}
@@ -3115,6 +3219,7 @@ function enterApp() {
     set('h-fee', feeSum);
     set('h-loanret', loanRetSum);
     set('h-loan', Number(currentProfile.currentLoan || 0));
+    try { updateHomeMonth(currentProfile); } catch (e) {}
     if (mpaySelectedMemberId === currentUser.uid && typeof renderMpayTable === 'function') renderMpayTable(currentProfile);
   });
   if (isAdmin) {
@@ -3373,6 +3478,30 @@ window.openAnnounceOnly = function() {
   goTab('admin');
 };
 
+
+
+// ---- Home 2.0 helpers ----
+function updateHomeMonth(p) {
+  const el = document.getElementById('h-month'); if (!el) return;
+  const mo = new Date().toLocaleDateString('en-CA').slice(0, 7);
+  const h = (p.monthlyHistory || {})[mo] || {};
+  const paid = Number(h.fee || 0) > 0;
+  el.textContent = paid ? '✅ Paid · ಪಾವತಿಸಲಾಗಿದೆ' : '⏳ Due · ಬಾಕಿ';
+  el.className = 'acct-chip ' + (paid ? 'ok' : 'due');
+  const lb = document.getElementById('h-month-label');
+  if (lb) lb.textContent = new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) + ' · membership fee';
+}
+function initOfficerStrip() {
+  const box = document.getElementById('officer-today'); if (!box) return;
+  box.style.display = isLoanManager ? 'block' : 'none';
+  const ad = box.querySelector('.off-admin'); if (ad) ad.style.display = isAdmin ? 'flex' : 'none';
+  const src = document.getElementById('hall-badge'), dst = document.getElementById('off-hall-badge');
+  if (src && dst && !src._mirrored) {
+    src._mirrored = true;
+    const sync = () => { dst.textContent = src.textContent; dst.style.display = src.style.display === 'none' || src.textContent === '0' ? 'none' : 'flex'; };
+    new MutationObserver(sync).observe(src, { childList: true, attributes: true, characterData: true, subtree: true }); sync();
+  }
+}
 
 // ============ HALL BOOKINGS (website requests) — Admin / Secretary / Treasurer ============
 let hallList = [], hallSmsOn = false;
