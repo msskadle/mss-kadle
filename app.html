@@ -1480,7 +1480,7 @@ table tbody tr:hover{background:var(--rh-ivory-2);}
 
   <div class="bal-grid" style="margin:0 1rem .8rem;">
     <div class="bal-mini"><div class="bml">Current Loan<br><span class="kn">ಪ್ರಸ್ತುತ ಸಾಲ</span></div><div class="bmv" id="mpay-current-loan">₹0</div></div>
-    <div class="bal-mini"><div class="bml">Total Repayable (5% p.a. reducing, 2 yrs)<br><span class="kn">ಬಡ್ಡಿಯೊಂದಿಗೆ ಒಟ್ಟು ಮೊತ್ತ (ಕಡಿಮೆಯಾಗುವ ಬಾಕಿ)</span></div><div class="bmv" id="mpay-total-repayable">₹0</div></div>
+    <div class="bal-mini"><div class="bml">Total Repayable till this month (principal + interest for months used)<br><span class="kn">ಈ ತಿಂಗಳವರೆಗೆ ಒಟ್ಟು ಮರುಪಾವತಿ (ಬಳಸಿದ ತಿಂಗಳ ಬಡ್ಡಿ ಮಾತ್ರ)</span></div><div class="bmv" id="mpay-total-repayable">₹0</div></div>
   </div>
   <div class="bal-grid" style="margin:0 1rem .8rem;">
     <div class="bal-mini"><div class="bml">Loan Returned<br><span class="kn">ಮರುಪಾವತಿಯಾಗಿದೆ</span></div><div class="bmv" id="mpay-loan-returned">₹0</div></div>
@@ -2382,7 +2382,7 @@ import {
 // Writes go through these wrappers; after a successful write a short description is queued and sent to the
 // logActivity Cloud Function (which adds who did it + server time). Secret ballots are never logged.
 const ACT_SKIP_COLS = new Set(['activityLog', 'voterCodes', 'voterRegistry', 'electionVotes', 'votes', 'typing', 'presence']);
-const ACT_QUIET_FIELDS = new Set(['lastLogin', 'lastSeen', 'lastActive', 'failedLogins', 'fcmToken', 'readBy', 'seenBy']);
+const ACT_QUIET_FIELDS = new Set(['activeSession', 'kickAck', 'lastLogin', 'lastSeen', 'lastActive', 'failedLogins', 'fcmToken', 'readBy', 'seenBy']);
 let _actQueue = [], _actTimer = null;
 function actNameOf(uid) {
   const pools = [typeof mpayMembersCache !== 'undefined' ? mpayMembersCache : [], typeof membersDirCache !== 'undefined' ? membersDirCache : []];
@@ -3034,7 +3034,73 @@ window.usePasswordLogin = () => { otpConfirm = null; setLoginMode(false); };
   } catch (err) { console.error('OTP login setup failed — password login still works', err); }
 })();
 
-window.doLogout = function() { signOut(auth); };
+window.doLogout = function() { try { clearMySid(); } catch (e) {} signOut(auth); };
+
+// ============ ONE DEVICE AT A TIME ============
+// Each login gets a random session id saved on the member's record. When the same
+// member logs in on another phone, this phone sees a different id → alert + logout.
+let _sessUnsub = null, _sessReady = false, _sessUid = null;
+function _sidKey(uid) { return 'mssSid_' + uid; }
+function clearMySid() { try { if (_sessUid) sessionStorage.removeItem(_sidKey(_sessUid)); } catch (e) {} }
+function deviceLabel() {
+  const u = navigator.userAgent || '';
+  const os = /Android/i.test(u) ? 'Android' : /iPhone|iPad/i.test(u) ? 'iPhone' : /Windows/i.test(u) ? 'Windows' : /Mac/i.test(u) ? 'Mac' : /Linux/i.test(u) ? 'Linux' : 'Device';
+  const br = /Edg\//.test(u) ? 'Edge' : /SamsungBrowser/i.test(u) ? 'Samsung Internet' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /Firefox|FxiOS/.test(u) ? 'Firefox' : /Safari/.test(u) ? 'Safari' : 'Browser';
+  const mob = /Mobi|Android|iPhone/i.test(u) ? ' phone' : '';
+  return `${os}${mob} · ${br}`;
+}
+function startSingleSession(uid) {
+  stopSingleSession();
+  _sessUid = uid;
+  let sid = null;
+  try { sid = sessionStorage.getItem(_sidKey(uid)); } catch (e) {}
+  if (!sid) { sid = Math.random().toString(36).slice(2) + Date.now().toString(36); try { sessionStorage.setItem(_sidKey(uid), sid); } catch (e) {} }
+  window.__mySid = sid;
+  updateDoc(doc(db, 'members', uid), { activeSession: { sid, dev: deviceLabel(), at: serverTimestamp() } })
+    .then(() => { _sessReady = true; })
+    .catch(e => console.warn('single-session not active', e));   // if rules block it, the app still works normally
+  _sessUnsub = onSnapshot(doc(db, 'members', uid), snap => {
+    if (!_sessReady || !snap.exists()) return;
+    const dt = snap.data() || {}, a = dt.activeSession, k = dt.kickAck;
+    if (a && a.sid && a.sid !== window.__mySid) { kickedOut(a); return; }
+    // The old phone confirmed it logged out because of THIS login → tell this phone too
+    if (k && k.by === window.__mySid && k.old) {
+      let seen = ''; try { seen = sessionStorage.getItem('mssAck_' + uid); } catch (e) {}
+      if (seen !== k.old) {
+        try { sessionStorage.setItem('mssAck_' + uid, k.old); } catch (e) {}
+        sessAlert('📲', 'ಹಳೆಯ ಮೊಬೈಲ್‌ನಿಂದ ಲಾಗ್‌ಔಟ್ ಮಾಡಲಾಗಿದೆ',
+          'Your account was open on another device. It has been logged out there. You can use this phone now.',
+          k.dev || 'Other device', null, 'ಇದು ನೀವಲ್ಲದಿದ್ದರೆ, ತಕ್ಷಣ ಪಾಸ್‌ವರ್ಡ್ ಬದಲಿಸಿ / ಅಡ್ಮಿನ್ ಅವರಿಗೆ ತಿಳಿಸಿ.', "If that other device wasn't yours, tell the admin now.");
+      }
+    }
+  }, () => {});
+}
+function stopSingleSession() { if (_sessUnsub) { try { _sessUnsub(); } catch (e) {} } _sessUnsub = null; _sessReady = false; }
+function sessAlert(icon, kn, en, dev, at, warnKn, warnEn) {
+  let when = '';
+  try { const d = at && at.toDate ? at.toDate() : new Date(); when = d.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch (e) {}
+  let o = document.getElementById('kick-ov');
+  if (!o) { o = document.createElement('div'); o.id = 'kick-ov'; document.body.appendChild(o); }
+  o.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(41,20,24,.6);display:flex;align-items:center;justify-content:center;padding:1.2rem;';
+  o.innerHTML = `<div role="alertdialog" aria-modal="true" style="background:#fff;max-width:380px;width:100%;border-radius:22px;border-top:4px solid #B99553;padding:1.3rem 1.2rem;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35)">
+    <div style="font-size:2.6rem;line-height:1">${icon}</div>
+    <div style="font-family:'Noto Sans Kannada',sans-serif;font-weight:800;font-size:1.1rem;color:#641F2B;margin:.6rem 0 .3rem">${kn}</div>
+    <div style="font-size:.92rem;color:#3A2A24;margin-bottom:.5rem">${en}</div>
+    <div style="font-size:.82rem;color:#78716C;background:#FBF6EC;border-radius:10px;padding:.5rem;margin-bottom:.6rem">${_esc(dev)}${when ? ' · ' + _esc(when) : ''}</div>
+    <div style="font-family:'Noto Sans Kannada',sans-serif;font-size:.8rem;color:#9a3412;margin-bottom:.9rem">${warnKn}<br>${warnEn}</div>
+    <button type="button" style="width:100%;border:none;border-radius:14px;background:#641F2B;color:#F3E2B8;font-weight:800;font-size:1rem;padding:.8rem;cursor:pointer" onclick="document.getElementById('kick-ov').remove()">ಸರಿ · OK</button></div>`;
+}
+function kickedOut(a) {
+  const uid = _sessUid, old = window.__mySid;
+  stopSingleSession(); clearMySid();
+  sessAlert('📱', 'ನಿಮ್ಮ ಖಾತೆ ಇನ್ನೊಂದು ಮೊಬೈಲ್‌ನಲ್ಲಿ ತೆರೆಯಲಾಗಿದೆ',
+    'Your account was opened on another device, so you are logged out here.',
+    a.dev || 'Another device', a.at, 'ಇದು ನೀವಲ್ಲದಿದ್ದರೆ, ತಕ್ಷಣ ಅಡ್ಮಿನ್ ಅವರಿಗೆ ತಿಳಿಸಿ.', "If this wasn't you, tell the admin now.");
+  // Tell the new phone that this phone has logged out, then log out
+  const ack = uid ? updateDoc(doc(db, 'members', uid), { kickAck: { by: a.sid, old, dev: deviceLabel(), at: serverTimestamp() } }).catch(() => {}) : Promise.resolve();
+  Promise.race([ack, new Promise(r => setTimeout(r, 3000))]).finally(() => signOut(auth).catch(() => {}));
+}
+Object.assign(window, { startSingleSession, stopSingleSession });
 
 // ============ PROFILE PICTURE ============
 window.changeProfilePic = function() {
@@ -3204,6 +3270,7 @@ onAuthStateChanged(auth, async (user) => {
     try { initHallEntry(); } catch (e) { console.warn(e); }
     try { initOfficerStrip(); } catch (e) {}
     updateDoc(doc(db, 'members', user.uid), { lastLogin: serverTimestamp() }).catch(() => {});
+    try { startSingleSession(user.uid); } catch (e) { console.warn('session', e); }
     if (isAdmin) { // keep every member's mobile linked for OTP login (runs quietly, once per session)
       let done = false; try { done = sessionStorage.getItem('otp-sync') === '1'; } catch (e) {}
       if (!done) getCloudCallable('syncMemberPhones').then(fn => fn())
@@ -3216,6 +3283,7 @@ onAuthStateChanged(auth, async (user) => {
     try { if (!sessionStorage.getItem('actLogin_' + user.uid)) { sessionStorage.setItem('actLogin_' + user.uid, '1'); actRecord('login', memberViewOn ? 'Opened member view' : 'Logged in'); } } catch (e) {}
     showLoader(false);
   } else {
+    try { stopSingleSession(); } catch (e) {}
     currentUser = null;
     currentProfile = null;
     isAdmin = false;
@@ -5164,7 +5232,8 @@ window.onMpayMemberChange = function() {
 
 const LOAN_INTEREST_RATE = 0.05; // 5% per year
 const LOAN_INTEREST_YEARS = 2;
-// ===== Reducing-balance loan interest (applies to every member) =====
+// ===== Flat loan interest (applies to every member) =====
+// Interest each month = 5% p.a. / 12 on the FULL loan amount, only for the months the loan has run.
 // Interest each month = 5% p.a. / 12 on the principal still pending at the start of that month.
 // A repayment first clears interest due, the rest reduces principal. Pre-closure = pending principal
 // + interest accrued till now only (no future interest).
@@ -5201,7 +5270,7 @@ function loanCalc(profile, asOf) {
   let ym = st.ym, k = 0;
   while (ym < end && k < 600) {
     ym = ymAdd(ym, 1); k++;
-    const i = principal > 0 ? r2(principal * LOAN_MONTHLY_RATE) : 0;
+    const i = principal > 0 ? r2(P * LOAN_MONTHLY_RATE) : 0;   // flat: always on the loan amount
     unpaid += i; res.interestAccrued += i;
     const p = pay(ym); res.returned += p;
     const toInt = Math.min(p, unpaid); unpaid -= toInt; res.interestPaid += toInt;
@@ -5216,12 +5285,15 @@ function loanCalc(profile, asOf) {
   const remaining = LOAN_TENURE_MONTHS - k;
   if (res.balanceToClose > 0) {
     if (remaining > 0 && res.outstandingPrincipal > 0) {
-      const B = res.outstandingPrincipal, n = remaining, r = LOAN_MONTHLY_RATE;
-      res.emi = r2(B * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1));
-      future = res.emi * n + res.unpaidInterest;
+      const B = res.outstandingPrincipal, n = remaining;
+      res.emi = r2(B / n + P * LOAN_MONTHLY_RATE + res.unpaidInterest / n);
+      future = res.emi * n;
     } else future = res.balanceToClose;
   }
-  res.totalRepayable = r2(res.returned + future);
+  res.projectedRepayable = r2(res.returned + future);          // if paid by EMI till the full period (for info only)
+  // Total repayable = principal + interest ONLY for the months the loan has run till now.
+  // Closing in the 13th month → 13 months' interest, nothing for the remaining months.
+  res.totalRepayable = r2(res.returned + res.balanceToClose);
   res.totalInterest = r2(Math.max(0, res.totalRepayable - P));
   res.closed = res.balanceToClose < 1;
   return res;
@@ -5239,7 +5311,7 @@ function loanClosurePatch(member, history, month) {
            closedLoanInterest: r2(Number(member.closedLoanInterest || 0) + c.interestPaid),
            closedLoans: prevList.concat([rec]).slice(-20) };
 }
-// Interest earned by the association from member loans (reducing method) — added on top of the existing figure
+// Interest earned by the association from member loans (flat method) — added on top of the existing figure
 function memberLoanInterestCollected(m) {
   const open = Number(m.currentLoan || 0) > 0 ? loanCalc(m).interestPaid : 0;
   return r2(Number(m.closedLoanInterest || 0) + open);
@@ -5262,10 +5334,10 @@ function renderMpayTable(profile) {
     infoEl.style.display = currentLoan > 0 ? 'block' : 'none';
     if (currentLoan > 0) infoEl.innerHTML =
       `📅 Loan from <b>${ymLabel(lc.start)}</b>${lc.startInferred ? ' <span style="opacity:.7">(estimated)</span>' : ''} · ${lc.monthsElapsed} month(s)` +
-      ` · Interest so far <b>${fmtMoney(lc.interestAccrued)}</b> (paid ${fmtMoney(lc.interestPaid)})` +
+      ` · Interest for ${lc.monthsElapsed} month(s) <b>${fmtMoney(lc.interestAccrued)}</b> (paid ${fmtMoney(lc.interestPaid)})` +
       ` · Pending principal <b>${fmtMoney(lc.outstandingPrincipal)}</b>` +
       (lc.emi ? ` · Suggested EMI <b>${fmtMoney(lc.emi)}</b>/month` : '') +
-      `<br><span class="kn">ಕಡಿಮೆಯಾಗುವ ಬಾಕಿ ಪದ್ಧತಿ: ಬಾಕಿ ಮೂಲಧನದ ಮೇಲೆ ಮಾತ್ರ ಬಡ್ಡಿ. ಮುಂಚಿತ ಮುಕ್ತಾಯಕ್ಕೆ ಈಗಿನ ಬಾಕಿ = ${fmtMoney(balanceLoan)}</span>`;
+      `<br><span class="kn">ಸಾಲದ ಮೊತ್ತದ ಮೇಲೆ ವರ್ಷಕ್ಕೆ 5% ಬಡ್ಡಿ, ಬಳಸಿದ ತಿಂಗಳುಗಳಿಗೆ ಮಾತ್ರ. ಈ ತಿಂಗಳು ಮುಕ್ತಾಯಕ್ಕೆ ಕಟ್ಟಬೇಕಾದದ್ದು = ${fmtMoney(balanceLoan)}</span>`;
   }
 
   document.getElementById('mpay-current-loan').textContent = fmtMoney(currentLoan);
@@ -5762,10 +5834,10 @@ window.setMemberLoan = function(uid, name, current) {
   if (isNaN(val) || Number(val) < 0) { showToast('Invalid amount'); return; }
   const patch = { currentLoan: Number(val) };
   if (Number(val) > 0) {
-    // Interest (reducing method) is counted from the month the loan was given
+    // Interest (flat method) is counted from the month the loan was given
     const mem = (mpayMembersCache || []).find(x => x.id === uid) || (typeof membersDirCache !== 'undefined' ? membersDirCache.find(x => x.id === uid) : null) || {};
     const def = Number(current) > 0 ? loanStartOf({ ...mem, currentLoan: current }).ym : ymNow();
-    const st = prompt(`Loan given in which month? (YYYY-MM)\nInterest is counted from the next month on the pending amount.\nಸಾಲ ನೀಡಿದ ತಿಂಗಳು (ವರ್ಷ-ತಿಂಗಳು):`, def);
+    const st = prompt(`Loan given in which month? (YYYY-MM)\nInterest is counted from the next month on the loan amount.\nಸಾಲ ನೀಡಿದ ತಿಂಗಳು (ವರ್ಷ-ತಿಂಗಳು):`, def);
     if (st === null) return;
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(st.trim())) { showToast('Month must be like 2026-11'); return; }
     patch.loanStartMonth = st.trim();
@@ -6584,7 +6656,7 @@ function loadAssocData() {
                + (Number(assocData.fdInterestCollected || assocData.fixedDepositInterest || 0) || 0);
     }
 
-    // Addition: interest received on member loans (reducing method) — the figure above stays as before
+    // Addition: interest received on member loans (flat method) — the figure above stays as before
     memberLoanInterestAuto = r2(memberLoanInterestAuto);
     interest += memberLoanInterestAuto;
     { const note = document.getElementById('assoc-interest-auto');
@@ -7918,8 +7990,8 @@ window.viewMember = function(id) {
     ${row('Months Contributed', 'ತಿಂಗಳುಗಳು', String(monthCount))}
     <div style="margin-top:.7rem;font-size:.83rem;font-weight:800;color:var(--nv);font-family:'Noto Sans Kannada',sans-serif;">Loan Details · ಸಾಲದ ವಿವರ</div>
     ${row('Current Loan', 'ಪ್ರಸ್ತುತ ಸಾಲ', fmtMoney(currentLoan))}
-    ${row('Interest (5% p.a. reducing)', 'ಬಡ್ಡಿ', currentLoan > 0 ? fmtMoney(totalInterest) : '—')}
-    ${row('Total Repayable', 'ಒಟ್ಟು ಮರುಪಾವತಿ', currentLoan > 0 ? fmtMoney(totalRepayable) : '—')}
+    ${row('Interest till this month (5% p.a. flat)', 'ಈ ತಿಂಗಳವರೆಗಿನ ಬಡ್ಡಿ', currentLoan > 0 ? fmtMoney(totalInterest) : '—')}
+    ${row('Total Repayable till this month', 'ಈ ತಿಂಗಳವರೆಗೆ ಒಟ್ಟು ಮರುಪಾವತಿ', currentLoan > 0 ? fmtMoney(totalRepayable) : '—')}
     ${row('Repaid So Far', 'ಮರುಪಾವತಿಸಲಾಗಿದೆ', fmtMoney(totalReturned), 'var(--green)')}
     ${row('Loan Balance', 'ಬಾಕಿ ಸಾಲ', loanBalance > 0 ? fmtMoney(loanBalance) : 'Nil · ಇಲ್ಲ', loanBalance > 0 ? 'var(--red)' : 'var(--green)')}
   `;
@@ -9308,16 +9380,16 @@ function closedLoansOf(m) {
 function loanSanctionData(m, rec) {
   const P = Number(rec.amount || 0);
   const r = LOAN_MONTHLY_RATE, n = LOAN_TENURE_MONTHS;
-  const emi = P > 0 ? r2(P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1)) : 0;
+  const emi = P > 0 ? r2(P / n + P * r) : 0;
   return {
     title: 'Loan sanction receipt · ಸಾಲ ಮಂಜೂರು ರಸೀದಿ',
     no: `MSS-L-${String(rec.start || '').replace('-', '')}-${String(m.id).slice(0, 5).toUpperCase()}`,
     verify: verifyLink({ t: 'ls', u: m.id, s: rec.start || '', a: Number(rec.amount || 0), r: `MSS-L-${String(rec.start || '').replace('-', '')}-${String(m.id).slice(0, 5).toUpperCase()}` }),
     rows: [['Member · ಸದಸ್ಯರು', memberNameHtml(m)], ['Loan given in · ಸಾಲ ನೀಡಿದ ತಿಂಗಳು', ymLong(rec.start)],
-      ['Interest · ಬಡ್ಡಿ', `${(LOAN_INTEREST_RATE * 100).toFixed(0)}% per year (reducing balance) · ಇಳಿಕೆ ಬಾಕಿ`],
+      ['Interest · ಬಡ್ಡಿ', `${(LOAN_INTEREST_RATE * 100).toFixed(0)}% per year on the loan amount, only for months used · ಬಳಸಿದ ತಿಂಗಳಿಗೆ ಮಾತ್ರ`],
       ['Period · ಅವಧಿ', `${n} months · ತಿಂಗಳು`], ['Monthly instalment (approx.) · ಮಾಸಿಕ ಕಂತು', fmtMoney(emi)]],
     totalLabel: 'Loan amount · ಸಾಲದ ಮೊತ್ತ', total: fmtMoney(P),
-    note: 'Interest is charged every month only on the pending amount. The loan can be closed early by paying the pending amount and interest till that month. · ಬಡ್ಡಿಯನ್ನು ಬಾಕಿ ಮೊತ್ತಕ್ಕೆ ಮಾತ್ರ ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತದೆ; ಮುಂಚಿತವಾಗಿ ಮುಕ್ತಾಯಗೊಳಿಸಬಹುದು.',
+    note: 'Interest is charged on the loan amount only for the months the loan is used. Closing early (e.g. in the 13th month) means interest for those 13 months only. · ಬಳಸಿದ ತಿಂಗಳುಗಳಿಗೆ ಮಾತ್ರ ಬಡ್ಡಿ; ಮುಂಚಿತವಾಗಿ ಮುಕ್ತಾಯಗೊಳಿಸಿದರೆ ಆ ತಿಂಗಳವರೆಗೆ ಮಾತ್ರ ಬಡ್ಡಿ.',
     signLabel: 'Treasurer / Secretary · ಸಹಿ' };
 }
 function loanClosureData(m, rec) {
