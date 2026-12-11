@@ -2,7 +2,7 @@
 // Network-first: always shows the latest app from GitHub; only falls back to a saved copy when offline.
 // Firebase / Google requests are never cached (live data, login and payments always go to the server).
 const CACHE = 'mss-kadle-v1';
-const SHELL = ['./app.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const SHELL = ['./', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));
@@ -21,6 +21,6 @@ self.addEventListener('fetch', e => {
     fetch(req).then(res => {
       if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return res;
-    }).catch(() => caches.match(req).then(r => r || caches.match('./app.html')))
+    }).catch(() => caches.match(req).then(r => r || caches.match('./')))
   );
 });
