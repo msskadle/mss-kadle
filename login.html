@@ -1195,6 +1195,43 @@ table tbody tr:hover{background:var(--rh-ivory-2);}
 .bk-mode button.on small{color:#F3E2B8}
 #officer-today.me-off{margin:0!important}
 .mi-badge{min-width:24px;height:24px;border-radius:12px;background:#C0392B;color:#fff;font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center;padding:0 6px;margin-right:.3rem}
+/* simple admin panel */
+#adm-home{padding:0 var(--gutter,1rem) 1rem}
+.adm-sec{font-family:'Noto Sans Kannada',sans-serif;font-weight:800;color:#641F2B;font-size:1rem;margin:.9rem 0 .5rem}
+.adm-sec small{font-family:inherit;font-weight:600;color:#78716C;font-size:.75rem;margin-left:.3rem}
+.adm-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.adm-t{position:relative;display:flex;flex-direction:column;align-items:center;gap:.2rem;background:#fff;border:1.5px solid #EADFC9;border-radius:18px;padding:.9rem .4rem .8rem;cursor:pointer;box-shadow:0 2px 8px rgba(74,22,32,.06);font:inherit}
+.adm-t:active{transform:scale(.98)}
+.adm-i{font-size:1.7rem;line-height:1}
+.adm-kn{font-family:'Noto Sans Kannada',sans-serif;font-weight:800;color:#3A2A24;font-size:.95rem;text-align:center}
+.adm-en{color:#78716C;font-size:.74rem;font-weight:600}
+.adm-badge{position:absolute;top:8px;right:10px;background:#c0392b;color:#fff;border-radius:11px;min-width:22px;height:22px;line-height:22px;padding:0 6px;font-size:.78rem;font-weight:800;text-align:center}
+.adm-back{display:block;margin:.5rem var(--gutter,1rem) .2rem;background:#fff;border:1.5px solid #EADFC9;color:#641F2B;border-radius:12px;padding:.6rem .9rem;font-weight:800;font-size:.9rem;cursor:pointer;font-family:'Noto Sans Kannada',sans-serif}
+.adm-title{font-family:'Noto Sans Kannada',sans-serif;font-weight:800;color:#641F2B;font-size:1.1rem;margin:.6rem var(--gutter,1rem) .6rem}
+#s-admin.ann-only #adm-home,#s-admin.ann-only #adm-back,#s-admin.ann-only #adm-title{display:none!important}
+#admin-dividend,#admin-privacy{padding:0 var(--gutter,1rem)}
+details.adm-fold{background:#fff;border:1.5px solid #EADFC9;border-radius:14px;margin-bottom:.6rem;overflow:hidden}
+details.adm-fold>summary{list-style:none;cursor:pointer;padding:.8rem .9rem;font-family:'Noto Sans Kannada',sans-serif;font-weight:800;color:#641F2B;font-size:.95rem}
+details.adm-fold>summary::-webkit-details-marker{display:none}
+details.adm-fold>summary::after{content:'▾';float:right;color:#B99553}
+details.adm-fold[open]>summary::after{content:'▴'}
+details.adm-fold>summary small{font-family:inherit;color:#78716C;font-weight:600;font-size:.75rem;margin-left:.3rem}
+details.adm-fold>.card{margin:0 .6rem .6rem!important;box-shadow:none!important}
+details.adm-fold>.btn-post{margin:0 .6rem .7rem!important;width:calc(100% - 1.2rem)!important}
+details.adm-danger>summary{color:#b91c1c}
+.pv-box{border-radius:14px;padding:.7rem;display:flex;align-items:center;gap:.6rem}
+.pv-box b{font-size:1.6rem}
+.pv-box span{font-family:'Noto Sans Kannada',sans-serif;font-weight:700;font-size:.85rem;line-height:1.2}
+.pv-box small{font-family:inherit;font-weight:600;color:#78716C}
+.pv-box.ok{background:#ECFDF3;color:#166534}.pv-box.no{background:#FEF3C7;color:#92400E}
+.pv-tab{border:1.5px solid #EADFC9;background:#fff;border-radius:12px;padding:.5rem;font-weight:800;color:#641F2B;cursor:pointer;font-family:'Noto Sans Kannada',sans-serif;font-size:.85rem}
+.pv-tab small{display:block;font-family:inherit;font-weight:600;font-size:.7rem;color:#78716C}
+.pv-tab.on{background:#641F2B;color:#F3E2B8;border-color:#641F2B}.pv-tab.on small{color:#F3E2B8}
+.pv-row{display:flex;justify-content:space-between;align-items:center;gap:.6rem;background:#fff;border:1px solid #EFE6D6;border-radius:12px;padding:.65rem .8rem;margin-bottom:.45rem}
+.pv-nm{display:flex;flex-direction:column;min-width:0}
+.pv-nm b{font-family:'Noto Sans Kannada',sans-serif;color:#3A2A24;font-size:.95rem}
+.pv-nm span{color:#78716C;font-size:.76rem}
+.pv-st{font-size:.78rem;font-weight:800;white-space:nowrap}.pv-st.ok{color:#166534}.pv-st.no{color:#92400E}
 </style>
 </head>
 <body>
@@ -1600,16 +1637,45 @@ table tbody tr:hover{background:var(--rh-ivory-2);}
 <div id="s-admin" class="screen">
   <div class="slabel" style="padding-top:1rem;">⚙️ Admin Panel <span class="admin-badge">ADMIN</span></div>
 
+  <div id="admin-dividend" style="display:none;">
   <!-- Dividend control (admin sets total; split equally among members) -->
-  <div class="card" style="margin:.2rem 1rem .8rem;">
+  <div class="card" style="margin:.2rem 0 .8rem;">
     <h4 style="font-size:.88rem;font-weight:800;color:var(--or);margin-bottom:.4rem;">🎁 Dividend · ಲಾಭಾಂಶ</h4>
     <div id="adm-div-info" style="font-size:.84rem;color:var(--sub);margin-bottom:.6rem;">No dividend set yet · ಇನ್ನೂ ನಿಗದಿಯಾಗಿಲ್ಲ</div>
     <button class="btn-post" onclick="editDividend()">💰 Set / Update Dividend · ನಿಗದಿಪಡಿಸಿ</button>
   </div>
+  </div>
 
-  <div class="ytabs" style="padding-top:0;">
+  <div id="adm-home">
+    <div class="adm-sec">ದಿನನಿತ್ಯ <small>Daily work</small></div>
+    <div class="adm-grid">
+    <button type="button" class="adm-t" onclick="admGo('members')"><span class="adm-i">👥</span><span class="adm-kn">ಸದಸ್ಯರು</span><span class="adm-en">Members</span></button>
+    <button type="button" class="adm-t" onclick="admGo('approvals')"><span class="adm-i">✅</span><span class="adm-kn">ಅನುಮೋದನೆ</span><span class="adm-en">Approvals</span><span id="admin-approvals-badge" class="adm-badge" style="display:none;">0</span></button>
+    <button type="button" class="adm-t" onclick="admGo('requests')"><span class="adm-i">📋</span><span class="adm-kn">ಮನವಿಗಳು</span><span class="adm-en">Requests</span></button>
+    <button type="button" class="adm-t" onclick="admGo('ann')"><span class="adm-i">📢</span><span class="adm-kn">ಸೂಚನೆ ಪ್ರಕಟಿಸಿ</span><span class="adm-en">Announce</span></button>
+    </div>
+    <div class="adm-sec">ಸಂಘದ ಕೆಲಸ <small>Sangha</small></div>
+    <div class="adm-grid">
+    <button type="button" class="adm-t" onclick="admGo('events')"><span class="adm-i">🗓️</span><span class="adm-kn">ಕಾರ್ಯಕ್ರಮಗಳು</span><span class="adm-en">Events</span></button>
+    <button type="button" class="adm-t" onclick="admGo('donations')"><span class="adm-i">🎁</span><span class="adm-kn">ದೇಣಿಗೆ / ಖರ್ಚು</span><span class="adm-en">Donations</span></button>
+    <button type="button" class="adm-t" onclick="admGo('gallery')"><span class="adm-i">📸</span><span class="adm-kn">ಫೋಟೋ ಸೇರಿಸಿ</span><span class="adm-en">Photos</span></button>
+    <button type="button" class="adm-t" onclick="admGo('resolutions')"><span class="adm-i">📜</span><span class="adm-kn">ನಿರ್ಣಯಗಳು</span><span class="adm-en">Resolutions</span></button>
+    <button type="button" class="adm-t" onclick="admGo('dividend')"><span class="adm-i">💰</span><span class="adm-kn">ಲಾಭಾಂಶ</span><span class="adm-en">Dividend</span></button>
+    </div>
+    <div class="adm-sec">ಇತರೆ <small>Others</small></div>
+    <div class="adm-grid">
+    <button type="button" class="adm-t" onclick="admGo('privacy')"><span class="adm-i">📄</span><span class="adm-kn">ಗೌಪ್ಯತಾ ಒಪ್ಪಿಗೆ</span><span class="adm-en">Privacy consent</span></button>
+    <button type="button" class="adm-t" onclick="admGo('activity')"><span class="adm-i">🕵️</span><span class="adm-kn">ಚಟುವಟಿಕೆ ದಾಖಲೆ</span><span class="adm-en">Activity log</span></button>
+    <button type="button" class="adm-t" onclick="admGo('burst')"><span class="adm-i">🎆</span><span class="adm-kn">ಸಂಭ್ರಮ ಚಿತ್ರ</span><span class="adm-en">Celebration photo</span></button>
+    </div>
+  </div>
+  <button type="button" id="adm-back" class="adm-back" style="display:none" onclick="admHome()">‹ ಆಡಳಿತ ಮೆನು · Admin menu</button>
+  <div id="adm-title" class="adm-title" style="display:none"></div>
+  <div class="ytabs" style="display:none">
     <button class="ytab active" onclick="showAdminTab('members',this)">👥 Members</button>
-    <button class="ytab" onclick="showAdminTab('approvals',this)">✅ Approvals<span id="admin-approvals-badge" style="display:none;background:#c0392b;color:#fff;border-radius:10px;padding:.05rem .4rem;font-size:.79rem;margin-left:.3rem;">0</span></button>
+    <button class="ytab" onclick="showAdminTab('approvals',this)">✅ Approvals</button>
+    <button class="ytab" onclick="showAdminTab('dividend',this)">💰 Dividend</button>
+    <button class="ytab" onclick="showAdminTab('privacy',this)">📄 Privacy</button>
     <button class="ytab" onclick="showAdminTab('requests',this)">📋 Requests</button>
     <button class="ytab" onclick="showAdminTab('resolutions',this)">📜 Resolutions</button>
     <button class="ytab" onclick="showAdminTab('events',this)">🗓️ Events</button>
@@ -1621,9 +1687,10 @@ table tbody tr:hover{background:var(--rh-ivory-2);}
   </div>
 
   <!-- Members tab -->
-  <div id="admin-members" style="display:block;">
+  <div id="admin-members" style="display:none;">
     <button type="button" class="btn-post" style="background:#5b2a86;margin-bottom:.6rem;" onclick="generateMissingVoterCodes()">🔐 GIVE VOTING CODES TO MEMBERS WITHOUT ONE · ರಹಸ್ಯ ಕೋಡ್ ನೀಡಿ</button>
     <button type="button" class="btn-post" style="background:#1a3fa0;margin-bottom:.8rem;" onclick="downloadMemberListPdf()">📄 DOWNLOAD MEMBER LIST (PDF) · ಸದಸ್ಯರ ಪಟ್ಟಿ ಡೌನ್‌ಲೋಡ್</button>
+    <details class="adm-fold"><summary>➕ ಹೊಸ ಸದಸ್ಯ ಸೇರಿಸಿ <small>Add a member</small></summary>
     <!-- Add Member by Admin -->
     <div class="card" style="margin-bottom:.8rem;">
       <h4 style="font-size:.88rem;font-weight:800;color:var(--or);margin-bottom:.6rem;">➕ Add Member (Admin) <span class="k">· ಸದಸ್ಯ ಸೇರಿಸಿ</span></h4>
@@ -1641,6 +1708,8 @@ table tbody tr:hover{background:var(--rh-ivory-2);}
       <button class="btn-post" onclick="adminAddMember()">➕ ADD MEMBER · ಸದಸ್ಯ ಸೇರಿಸಿ</button>
     </div>
 
+    </details>
+    <details class="adm-fold"><summary>📥 ಪಟ್ಟಿಯಿಂದ ಸದಸ್ಯರನ್ನು ಸೇರಿಸಿ <small>Add many from a list</small></summary>
     <!-- Bulk Add Members by Admin -->
     <div class="card" style="margin-bottom:.8rem;">
       <h4 style="font-size:.88rem;font-weight:800;color:var(--or);margin-bottom:.4rem;">📥 Onboard Members from a List (Admin) <span class="k">· ಪಟ್ಟಿಯಿಂದ ಸದಸ್ಯರನ್ನು ಸೇರಿಸಿ</span></h4>
@@ -1658,8 +1727,11 @@ Vinayak Naik, 9880166445, 1990-05-12" style="resize:vertical;font-family:monospa
         <button type="button" style="flex:0 0 auto;background:#fdecea;color:var(--red);border:none;padding:0 1rem;border-radius:8px;font-weight:700;font-size:.86rem;cursor:pointer;" onclick="clearBulkMemberList()">🗑️ Clear</button>
       </div>
     </div>
+    </details>
     <button class="btn-post" style="background:var(--nv);margin-bottom:.6rem;" onclick="openBulkRecordPayment()">🧾 BULK RECORD PAY (Multiple Members) · ಹಲವು ಸದಸ್ಯರಿಗೆ ಪಾವತಿ ದಾಖಲಿಸಿ</button>
+    <details class="adm-fold adm-danger"><summary>⚠️ ಅಪಾಯಕಾರಿ ಆಯ್ಕೆ <small>Danger zone</small></summary>
     <button class="btn-post" style="background:#c0392b;margin-bottom:.6rem;" onclick="resetAllMemberPayments()">🗑️ RESET ALL PAYMENT HISTORY (Admin Only) · ಎಲ್ಲಾ ಪಾವತಿ ದಾಖಲೆ ಅಳಿಸಿ</button>
+    </details>
     <div id="admin-member-list"></div>
   </div>
 
@@ -1855,6 +1927,19 @@ Vinayak Naik, 9880166445, 1990-05-12" style="resize:vertical;font-family:monospa
       <button class="btn-post" onclick="saveBurst()">💾 SAVE · ಉಳಿಸಿ</button>
       <button class="btn-post" style="background:#fdecea;color:var(--red);margin-top:.5rem;" onclick="clearBurst()">↺ Revert to Logo · ಲಾಂಛನಕ್ಕೆ ಮರಳಿ</button>
     </div>
+  </div>
+
+  <!-- Privacy consent tab -->
+  <div id="admin-privacy" style="display:none;">
+    <div class="card" style="margin-bottom:.8rem;">
+      <div id="pv-sum" style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-top:.7rem;">
+        <button type="button" class="pv-tab on" onclick="pvShow('no',this)">⏳ ಇನ್ನೂ ಒಪ್ಪಿಲ್ಲ<small>Not yet</small></button>
+        <button type="button" class="pv-tab" onclick="pvShow('yes',this)">✅ ಒಪ್ಪಿದವರು<small>Accepted</small></button>
+      </div>
+    </div>
+    <div id="pv-list"></div>
+    <button class="btn-post" style="background:var(--nv);margin-top:.6rem;" onclick="downloadPrivacyCsv()">📗 Excel ಡೌನ್‌ಲೋಡ್ · Download list</button>
   </div>
 
   <!-- Donations admin tab -->
@@ -3322,7 +3407,7 @@ onAuthStateChanged(auth, async (user) => {
         .catch(e => console.warn('OTP number sync not available', e));
     }
     try { await policyGate(user.uid); } catch (e) { console.warn('policy', e); }
-    if (!auth.currentUser) return;
+    if (!currentUser || currentUser.uid !== user.uid) return;   // logged out on the policy screen
     enterApp();
     listenAnnPermission();
     applyMemberViewUi();
@@ -3674,11 +3759,12 @@ window.setSecretaryReceiptPermission = async function(on) {
 window.openAdminPanel = function() {
   const sa = document.getElementById('s-admin'); if (sa) sa.classList.remove('ann-only');
   goTab('admin');
+  try { admHome(); } catch (e) {}
 };
 window.openAnnounceOnly = function() {
   if (!canAnnounce) { showToast('Not allowed · ಅನುಮತಿ ಇಲ್ಲ'); return; }
   const sa = document.getElementById('s-admin'); if (sa) sa.classList.add('ann-only');
-  ['members', 'approvals', 'requests', 'resolutions', 'events', 'ann', 'gallery', 'donations', 'burst', 'activity'].forEach(t => {
+  ['members', 'approvals', 'requests', 'resolutions', 'events', 'ann', 'gallery', 'donations', 'burst', 'activity', 'dividend', 'privacy'].forEach(t => {
     const el = document.getElementById('admin-' + t); if (el) el.style.display = t === 'ann' ? 'block' : 'none';
   });
   applyAnnAccess();
@@ -6459,7 +6545,7 @@ window.saveSitePopup = async function() {
 window.showAdminTab = function(tab, btn) {
   document.querySelectorAll('#s-admin .ytabs .ytab').forEach(t => t.classList.remove('active'));
   btn.classList.add('active');
-  ['members', 'approvals', 'requests', 'resolutions', 'events', 'ann', 'gallery', 'donations', 'burst', 'activity'].forEach(t => {
+  ['members', 'approvals', 'requests', 'resolutions', 'events', 'ann', 'gallery', 'donations', 'burst', 'activity', 'dividend', 'privacy'].forEach(t => {
     const el = document.getElementById('admin-' + t); if (el) el.style.display = t === tab ? 'block' : 'none';
   });
   if (tab === 'activity' && isAdmin) initActivityTab();
@@ -6469,7 +6555,64 @@ window.showAdminTab = function(tab, btn) {
   if (tab === 'approvals' && isAdmin) listenAdminApprovals();
   if (tab === 'resolutions' && isAdmin) listenAdminResolutions();
   if (tab === 'events' && isAdmin) listenAdminEvents();
+  if (tab === 'privacy' && isAdmin) loadPrivacyConsent();
 };
+const ADM_TITLES = { members: '👥 ಸದಸ್ಯರು · Members', approvals: '✅ ಅನುಮೋದನೆ · Approvals', requests: '📋 ಮನವಿಗಳು · Requests', ann: '📢 ಸೂಚನೆ ಪ್ರಕಟಿಸಿ · Announce',
+  events: '🗓️ ಕಾರ್ಯಕ್ರಮಗಳು · Events', donations: '🎁 ದೇಣಿಗೆ / ಖರ್ಚು · Donations', gallery: '📸 ಫೋಟೋ ಸೇರಿಸಿ · Photos', resolutions: '📜 ನಿರ್ಣಯಗಳು · Resolutions',
+  dividend: '💰 ಲಾಭಾಂಶ · Dividend', privacy: '📄 ಗೌಪ್ಯತಾ ಒಪ್ಪಿಗೆ · Privacy consent', activity: '🕵️ ಚಟುವಟಿಕೆ ದಾಖಲೆ · Activity log', burst: '🎆 ಸಂಭ್ರಮ ಚಿತ್ರ · Celebration photo' };
+const ADM_ALL = ['members', 'approvals', 'requests', 'resolutions', 'events', 'ann', 'gallery', 'donations', 'burst', 'activity', 'dividend', 'privacy'];
+window.admGo = function(tab) {
+  const btn = [...document.querySelectorAll('#s-admin .ytabs .ytab')].find(b => (b.getAttribute('onclick') || '').includes(`'${tab}'`));
+  document.getElementById('adm-home').style.display = 'none';
+  document.getElementById('adm-back').style.display = 'block';
+  const t = document.getElementById('adm-title'); t.style.display = 'block'; t.textContent = ADM_TITLES[tab] || '';
+  showAdminTab(tab, btn || document.createElement('button'));
+  const sc = document.getElementById('s-admin'); if (sc) sc.scrollTop = 0;
+};
+window.admHome = function() {
+  const h = document.getElementById('adm-home'); if (!h) return;
+  h.style.display = 'block';
+  document.getElementById('adm-back').style.display = 'none';
+  document.getElementById('adm-title').style.display = 'none';
+  ADM_ALL.forEach(t => { const el = document.getElementById('admin-' + t); if (el) el.style.display = 'none'; });
+  const sc = document.getElementById('s-admin'); if (sc) sc.scrollTop = 0;
+};
+
+// ---- Privacy policy consent report (Admin) ----
+let _pvRows = [], _pvTab = 'no';
+window.loadPrivacyConsent = async function() {
+  const sum = document.getElementById('pv-sum'), list = document.getElementById('pv-list');
+  list.innerHTML = '<div class="empty-state">Loading… · ಲೋಡ್ ಆಗುತ್ತಿದೆ</div>';
+  try {
+    const snap = await getDocs(collection(db, 'members'));
+    _pvRows = [];
+    snap.forEach(d => { const m = d.data(); if (m.status !== 'approved') return;
+      const pa = m.policyAccepted || {}; const at = pa.at && pa.at.toDate ? pa.at.toDate() : null;
+      _pvRows.push({ id: d.id, name: m.name || '', nameKn: m.nameKn || '', mobile: m.mobile || '', ok: !!pa.v, at }); });
+    _pvRows.sort((a, b) => a.name.localeCompare(b.name));
+  } catch (e) { list.innerHTML = '<div class="empty-state">Could not load · ಲೋಡ್ ಆಗಲಿಲ್ಲ</div>'; return; }
+  const yes = _pvRows.filter(r => r.ok).length, no = _pvRows.length - yes;
+  sum.innerHTML = `<div class="pv-box ok"><b>${yes}</b><span>ಒಪ್ಪಿದವರು<br><small>Accepted</small></span></div><div class="pv-box no"><b>${no}</b><span>ಇನ್ನೂ ಒಪ್ಪಿಲ್ಲ<br><small>Not yet</small></span></div>`;
+  pvRender();
+};
+window.pvShow = function(k, btn) { _pvTab = k; document.querySelectorAll('#admin-privacy .pv-tab').forEach(b => b.classList.toggle('on', b === btn)); pvRender(); };
+function pvRender() {
+  const list = document.getElementById('pv-list'); if (!list) return;
+  const rows = _pvRows.filter(r => _pvTab === 'yes' ? r.ok : !r.ok);
+  if (!rows.length) { list.innerHTML = `<div class="empty-state">${_pvTab === 'yes' ? 'No one yet · ಯಾರೂ ಇಲ್ಲ' : '🎉 Everyone has accepted · ಎಲ್ಲರೂ ಒಪ್ಪಿದ್ದಾರೆ'}</div>`; return; }
+  list.innerHTML = rows.map(r => `<div class="pv-row"><div class="pv-nm"><b>${_esc(r.nameKn || r.name)}</b><span>${_esc(r.nameKn ? r.name : '')}${r.mobile ? ' · ' + _esc(r.mobile) : ''}</span></div>
+    <div class="pv-st ${r.ok ? 'ok' : 'no'}">${r.ok ? '✅ ' + (r.at ? r.at.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Accepted') : '⏳ Not yet'}</div></div>`).join('');
+}
+window.downloadPrivacyCsv = function() {
+  if (!_pvRows.length) { showToast('Open the list first'); return; }
+  const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const lines = [['Name', 'Name (Kannada)', 'Mobile', 'Privacy policy', 'Accepted on'].map(q).join(',')]
+    .concat(_pvRows.map(r => [r.name, r.nameKn, r.mobile, r.ok ? 'Accepted' : 'Not yet', r.at ? r.at.toLocaleString('en-IN') : ''].map(q).join(',')));
+  const url = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a'); a.href = url; a.download = 'MSS_Privacy_Consent.csv'; document.body.appendChild(a); a.click();
+  setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
+};
+
 
 // ---- Celebration burst photo admin ----
 let burstImageData = null;
