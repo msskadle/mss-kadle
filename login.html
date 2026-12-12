@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>try{if(/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))document.documentElement.classList.add('ios');}catch(e){}</script>
 
 <meta charset="UTF-8">
 <meta name="robots" content="noindex,nofollow">
@@ -1232,6 +1233,9 @@ details.adm-danger>summary{color:#b91c1c}
 .pv-nm b{font-family:'Noto Sans Kannada',sans-serif;color:#3A2A24;font-size:.95rem}
 .pv-nm span{color:#78716C;font-size:.76rem}
 .pv-st{font-size:.78rem;font-weight:800;white-space:nowrap}.pv-st.ok{color:#166534}.pv-st.no{color:#92400E}
+
+/* iPhone: no glass-blur effects (they use a lot of memory) */
+html.ios *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 </style>
 </head>
 <body>
@@ -2467,7 +2471,7 @@ import {
 // Writes go through these wrappers; after a successful write a short description is queued and sent to the
 // logActivity Cloud Function (which adds who did it + server time). Secret ballots are never logged.
 const ACT_SKIP_COLS = new Set(['activityLog', 'voterCodes', 'voterRegistry', 'electionVotes', 'votes', 'typing', 'presence']);
-const ACT_QUIET_FIELDS = new Set(['policyAccepted', 'activeSession', 'kickAck', 'lastLogin', 'lastSeen', 'lastActive', 'failedLogins', 'fcmToken', 'readBy', 'seenBy']);
+const ACT_QUIET_FIELDS = new Set(['policyAccepted', 'activeSession', 'activeSession.seen', 'loginAttempt', 'kickAck', 'lastLogin', 'lastSeen', 'lastActive', 'failedLogins', 'fcmToken', 'readBy', 'seenBy']);
 let _actQueue = [], _actTimer = null;
 function actNameOf(uid) {
   const pools = [typeof mpayMembersCache !== 'undefined' ? mpayMembersCache : [], typeof membersDirCache !== 'undefined' ? membersDirCache : []];
@@ -3109,7 +3113,20 @@ window.usePasswordLogin = () => { otpConfirm = null; setLoginMode(false); };
   } catch (err) { console.error('OTP login setup failed — password login still works', err); }
 })();
 
-window.doLogout = function() { signOut(auth); };
+window.doLogout = async function() {
+  try { Object.keys(localStorage).filter(k => k.startsWith('mssLoginDay_')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  try {
+    if (_sessUid && window.__mySid) {
+      const ref = doc(db, 'members', _sessUid);
+      const cur = (await getDoc(ref)).data() || {};
+      if (cur.activeSession && cur.activeSession.sid === window.__mySid) {
+        stopSingleSession();
+        await Promise.race([updateDoc(ref, { activeSession: deleteField() }), new Promise(r => setTimeout(r, 2500))]);
+      }
+    }
+  } catch (e) {}
+  signOut(auth);
+};
 
 // ============ PRIVACY POLICY & TERMS: ticked once per member ============
 const POLICY_VERSION = '2026-12-11';
@@ -3154,6 +3171,38 @@ function policyGate(uid) {
   });
 }
 
+// ============ LOGIN ONCE A DAY ============
+// Stays logged in all day; on a new day (India time) the member is asked to log in again.
+function istToday() { return new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10); }
+function _dayKey(uid) { return 'mssLoginDay_' + uid; }
+async function dailyLogout(uid) {
+  try { localStorage.removeItem(_dayKey(uid)); } catch (e) {}
+  try {
+    const sid = localStorage.getItem(_sidKey(uid));
+    const ref = doc(db, 'members', uid);
+    const cur = (await getDoc(ref)).data() || {};
+    if (sid && cur.activeSession && cur.activeSession.sid === sid) {
+      stopSingleSession();
+      await Promise.race([updateDoc(ref, { activeSession: deleteField() }), new Promise(r => setTimeout(r, 2500))]);
+    }
+  } catch (e) {}
+  await signOut(auth).catch(() => {});
+  try { showToast('🌅 ಹೊಸ ದಿನ — ದಯವಿಟ್ಟು ಮತ್ತೆ ಲಾಗಿನ್ ಆಗಿ · New day, please log in again'); } catch (e) {}
+}
+// returns false if the member must log in again today
+async function checkLoginDay(uid) {
+  let d = ''; try { d = localStorage.getItem(_dayKey(uid)) || ''; } catch (e) {}
+  const t = istToday();
+  if (d && d !== t) { await dailyLogout(uid); return false; }
+  if (!d) { try { localStorage.setItem(_dayKey(uid), t); } catch (e) {} }
+  return true;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !currentUser) return;
+  let d = ''; try { d = localStorage.getItem(_dayKey(currentUser.uid)) || ''; } catch (e) {}
+  if (d && d !== istToday()) dailyLogout(currentUser.uid);
+});
+
 // ============ ONE DEVICE AT A TIME ============
 // Each login gets a random session id saved on the member's record. When the same
 // member logs in on another phone, this phone sees a different id → alert + logout.
@@ -3167,7 +3216,39 @@ function deviceLabel() {
   const mob = /Mobi|Android|iPhone/i.test(u) ? ' phone' : '';
   return `${os}${mob} · ${br}`;
 }
-function startSingleSession(uid) {
+// Before logging in here, if the account is open on ANOTHER phone, ask the member first.
+// Resolves true = continue here (other phone gets logged out), false = cancelled (logged out here).
+function askSwitchDevice(a) {
+  return new Promise(resolve => {
+    let when = '';
+    try { const d = (a.seen && a.seen.toDate) ? a.seen.toDate() : (a.at && a.at.toDate ? a.at.toDate() : null); if (d) when = 'active ' + d.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch (e) {}
+    showLoader(false);
+    let o = document.getElementById('switch-ov');
+    if (!o) { o = document.createElement('div'); o.id = 'switch-ov'; document.body.appendChild(o); }
+    o.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(41,20,24,.6);display:flex;align-items:center;justify-content:center;padding:1.2rem;';
+    o.innerHTML = `<div role="alertdialog" aria-modal="true" style="background:#fff;max-width:390px;width:100%;border-radius:22px;border-top:4px solid #B99553;padding:1.3rem 1.2rem;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35)">
+      <div style="font-size:2.6rem;line-height:1">📱➡️📱</div>
+      <div style="font-family:'Noto Sans Kannada',sans-serif;font-weight:800;font-size:1.1rem;color:#641F2B;margin:.6rem 0 .3rem">ನಿಮ್ಮ ಖಾತೆ ಇನ್ನೊಂದು ಮೊಬೈಲ್‌ನಲ್ಲಿ ತೆರೆದಿದೆ</div>
+      <div style="font-size:.92rem;color:#3A2A24;margin-bottom:.5rem">Your account is in use in another session (another phone, browser or app).</div>
+      <div style="font-size:.82rem;color:#78716C;background:#FBF6EC;border-radius:10px;padding:.5rem;margin-bottom:.8rem">${_esc(a.dev || 'Another device')}${when ? ' · ' + _esc(when) : ''}</div>
+      <div style="font-family:'Noto Sans Kannada',sans-serif;font-weight:700;color:#3A2A24;font-size:.95rem;margin-bottom:.9rem">ಅಲ್ಲಿಂದ ಲಾಗ್‌ಔಟ್ ಮಾಡಿ ಇಲ್ಲಿ ಮುಂದುವರಿಸಬೇಕೆ?<br><span style="font-family:inherit;font-weight:500;color:#78716C;font-size:.85rem">Log out there and continue on this phone?</span></div>
+      <button type="button" id="sw-yes" style="width:100%;border:none;border-radius:14px;background:#641F2B;color:#F3E2B8;font-weight:800;font-size:1rem;padding:.85rem;cursor:pointer">✅ ಹೌದು, ಇಲ್ಲಿ ಮುಂದುವರಿಸಿ · Yes, continue here</button>
+      <button type="button" id="sw-no" style="margin-top:.5rem;width:100%;border:1.5px solid #e7dcc6;border-radius:14px;background:#fff;color:#641F2B;font-weight:700;font-size:.92rem;padding:.75rem;cursor:pointer">ಬೇಡ · No, cancel</button></div>`;
+    o.querySelector('#sw-yes').onclick = () => { o.remove(); showLoader(true); resolve(true); };
+    o.querySelector('#sw-no').onclick = () => { o.remove(); resolve(false); };
+  });
+}
+// A session counts as ACTIVE if its app was open and in use within the last 10 minutes
+const SESSION_ACTIVE_MS = 10 * 60 * 1000, SESSION_BEAT_MS = 3 * 60 * 1000;
+let _lastAttemptKey = '', _beatTimer = null;
+function _tsMs(t) { try { return t && t.toMillis ? t.toMillis() : (t && t.seconds ? t.seconds * 1000 : 0); } catch (e) { return 0; } }
+function sessionIsActive(a) { const t = _tsMs(a.seen) || _tsMs(a.at); return !t || (Date.now() - t) < SESSION_ACTIVE_MS; }
+function sessionBeat() {
+  if (!_sessReady || !_sessUid || document.visibilityState !== 'visible') return;
+  updateDoc(doc(db, 'members', _sessUid), { 'activeSession.seen': serverTimestamp() }).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sessionBeat(); });
+async function startSingleSession(uid) {
   stopSingleSession();
   _sessUid = uid;
   let sid = null;
@@ -3175,13 +3256,40 @@ function startSingleSession(uid) {
   try { sid = localStorage.getItem(_sidKey(uid)); } catch (e) {}
   if (!sid) { sid = Math.random().toString(36).slice(2) + Date.now().toString(36); try { localStorage.setItem(_sidKey(uid), sid); } catch (e) {} }
   window.__mySid = sid;
-  updateDoc(doc(db, 'members', uid), { activeSession: { sid, dev: deviceLabel(), at: serverTimestamp() } })
-    .then(() => { _sessReady = true; })
+  const ref = doc(db, 'members', uid);
+  const cur = (currentProfile && currentProfile.activeSession) || null;
+  if (cur && cur.sid && cur.sid !== sid && sessionIsActive(cur)) {
+    // Tell the other session that someone is trying to log in, then ask here
+    updateDoc(ref, { loginAttempt: { by: sid, dev: deviceLabel(), at: serverTimestamp(), status: 'asking' } }).catch(() => {});
+    const ok = await askSwitchDevice(cur);
+    if (!ok) {
+      await Promise.race([updateDoc(ref, { loginAttempt: { by: sid, dev: deviceLabel(), at: serverTimestamp(), status: 'cancelled' } }), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
+      await signOut(auth).catch(() => {});
+      return false;
+    }
+  }
+  updateDoc(ref, { activeSession: { sid, dev: deviceLabel(), at: serverTimestamp(), seen: serverTimestamp() } })
+    .then(() => { _sessReady = true; if (_beatTimer) clearInterval(_beatTimer); _beatTimer = setInterval(sessionBeat, SESSION_BEAT_MS); })
     .catch(e => console.warn('single-session not active', e));   // if rules block it, the app still works normally
   _sessUnsub = onSnapshot(doc(db, 'members', uid), snap => {
     if (!_sessReady || !snap.exists()) return;
-    const dt = snap.data() || {}, a = dt.activeSession, k = dt.kickAck;
+    const dt = snap.data() || {}, a = dt.activeSession, k = dt.kickAck, la = dt.loginAttempt;
     if (a && a.sid && a.sid !== window.__mySid) { kickedOut(a); return; }
+    // Someone else is trying to log in to this account → warn this session
+    if (la && la.by && la.by !== window.__mySid && !(_tsMs(la.at) && Date.now() - _tsMs(la.at) > 3 * 60 * 1000)) {
+      const key = la.by + '|' + la.status;
+      if (_lastAttemptKey !== key) {
+        _lastAttemptKey = key;
+        if (la.status === 'asking') {
+          sessAlert('⚠️', 'ಯಾರೋ ನಿಮ್ಮ ಖಾತೆಗೆ ಲಾಗಿನ್ ಆಗಲು ಪ್ರಯತ್ನಿಸುತ್ತಿದ್ದಾರೆ',
+            'Someone is trying to log in to your account from another session. If they continue, you will be logged out here.',
+            la.dev || 'Another device', la.at, 'ಇದು ನೀವಲ್ಲದಿದ್ದರೆ, ತಕ್ಷಣ ಅಡ್ಮಿನ್ ಅವರಿಗೆ ತಿಳಿಸಿ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್ ಬದಲಿಸಿ.', "If this isn't you, tell the admin and change your password.");
+        } else if (la.status === 'cancelled') {
+          const ov = document.getElementById('kick-ov'); if (ov) ov.remove();
+          try { showToast('✅ ಇನ್ನೊಂದು ಲಾಗಿನ್ ಪ್ರಯತ್ನ ರದ್ದಾಗಿದೆ · The other login was cancelled'); } catch (e) {}
+        }
+      }
+    }
     // The old phone confirmed it logged out because of THIS login → tell this phone too
     if (k && k.by === window.__mySid && k.old) {
       let seen = ''; try { seen = localStorage.getItem('mssAck_' + uid); } catch (e) {}
@@ -3194,7 +3302,7 @@ function startSingleSession(uid) {
     }
   }, () => {});
 }
-function stopSingleSession() { if (_sessUnsub) { try { _sessUnsub(); } catch (e) {} } _sessUnsub = null; _sessReady = false; }
+function stopSingleSession() { if (_sessUnsub) { try { _sessUnsub(); } catch (e) {} } _sessUnsub = null; _sessReady = false; if (_beatTimer) { clearInterval(_beatTimer); _beatTimer = null; } }
 function sessAlert(icon, kn, en, dev, at, warnKn, warnEn) {
   let when = '';
   try { const d = at && at.toDate ? at.toDate() : new Date(); when = d.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch (e) {}
@@ -3389,7 +3497,10 @@ onAuthStateChanged(auth, async (user) => {
     try { initHallEntry(); } catch (e) { console.warn(e); }
     try { initOfficerStrip(); } catch (e) {}
     updateDoc(doc(db, 'members', user.uid), { lastLogin: serverTimestamp() }).catch(() => {});
-    try { startSingleSession(user.uid); } catch (e) { console.warn('session', e); }
+    if (!(await checkLoginDay(user.uid))) { showLoader(false); return; }
+    let _goOn = true;
+    try { _goOn = (await startSingleSession(user.uid)) !== false; } catch (e) { console.warn('session', e); }
+    if (!_goOn) { showLoader(false); return; }
     if (isAdmin) { // keep every member's mobile linked for OTP login (runs quietly, once per session)
       let done = false; try { done = sessionStorage.getItem('otp-sync') === '1'; } catch (e) {}
       if (!done) getCloudCallable('syncMemberPhones').then(fn => fn())
@@ -3511,6 +3622,7 @@ function enterApp() {
 }
 
 function exitApp() {
+  try { Object.keys(localStorage).filter(k => k.startsWith('mssLoginDay_')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
   try { sessionStorage.removeItem('memberView'); } catch (e) {}
   document.getElementById('app').style.display = 'none';
   document.getElementById('reg-screen').style.display = 'none';
@@ -3605,12 +3717,14 @@ function refreshBurstConfig() {
 function playFireworks() {
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   if (document.getElementById('fx-canvas')) return;
+  // iPhones/iPads: skip — a full-screen animation while the app loads can crash Safari
+  if (/iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return;
   const canvas = document.createElement('canvas');
   canvas.id = 'fx-canvas';
   canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:99999;pointer-events:none;transition:opacity .7s ease;';
   document.body.appendChild(canvas);
   const ctx = canvas.getContext('2d');
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = Math.min(1.25, window.devicePixelRatio || 1);   // low resolution = little memory
   canvas.width = window.innerWidth * dpr;
   canvas.height = window.innerHeight * dpr;
   const W = canvas.width, H = canvas.height;
@@ -3688,7 +3802,7 @@ function playFireworks() {
     if (Date.now() - start < 3400 || parts.length || rockets.length || logoBursts.length) requestAnimationFrame(frame);
     else done();
   }
-  function done() { canvas.style.opacity = '0'; setTimeout(() => canvas.remove(), 800); }
+  function done() { canvas.style.opacity = '0'; setTimeout(() => { canvas.width = canvas.height = 0; canvas.remove(); }, 800); }
   setTimeout(() => { if (document.getElementById('fx-canvas')) done(); }, 5000);
   requestAnimationFrame(frame);
 }
@@ -11475,7 +11589,8 @@ window.showPayOk = showPayOk;
 </script>
 <script>
 // Service worker: lets phones install the app and is required for the Play Store version
-if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
+// No offline helper (service worker): remove any old one so phones always load the latest app and use less memory
+if ('serviceWorker' in navigator) { try { navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {}); if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); }).catch(function () {}); } catch (e) {} }
 </script>
 </body>
 </html>
