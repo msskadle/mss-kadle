@@ -2455,7 +2455,7 @@ import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.
 import {
   getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
   onAuthStateChanged, signOut, sendPasswordResetEmail,
-  RecaptchaVerifier, signInWithPhoneNumber, setPersistence, browserSessionPersistence
+  RecaptchaVerifier, signInWithPhoneNumber, setPersistence, browserSessionPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, doc, setDoc as _fsSetDoc, getDoc, getDocs, updateDoc as _fsUpdateDoc, deleteDoc as _fsDeleteDoc, deleteField,
@@ -2572,19 +2572,9 @@ const firebaseConfig = {
 
 const fbApp = initializeApp(firebaseConfig);
 const auth = getAuth(fbApp);
-// Security: login lasts only while the app is open. Closing the app/tab = login again next time.
-try { setPersistence(auth, browserSessionPersistence).catch(() => {}); } catch (e) {}
-// Also log out if the app was left in the background for a while (kept short but long enough for a UPI payment round-trip).
-const AUTO_LOGOUT_AWAY_MS = 5 * 60 * 1000;
-let _hiddenAt = 0;
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') { _hiddenAt = Date.now(); return; }
-  if (_hiddenAt && auth.currentUser && Date.now() - _hiddenAt > AUTO_LOGOUT_AWAY_MS) {
-    _hiddenAt = 0;
-    signOut(auth).then(() => { try { showToast('🔒 Please log in again · ದಯವಿಟ್ಟು ಮತ್ತೆ ಲಾಗಿನ್ ಆಗಿ'); } catch (e) {} });
-  }
-  _hiddenAt = 0;
-});
+// Stay logged in on this phone until the member taps Logout (no automatic logout).
+// Safety comes from the one-device rule: logging in on another phone logs this one out.
+try { setPersistence(auth, browserLocalPersistence).catch(() => {}); } catch (e) {}
 const db = getFirestore(fbApp);
 
 // Cloud Functions (admin password reset / login-lockout) are loaded lazily and wrapped in
