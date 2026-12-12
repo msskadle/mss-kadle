@@ -9070,8 +9070,11 @@ window.drawBdayCard = async function (baseSrc, name, nameKn) {
   } catch (e) {}
   const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = baseSrc; });
   const W = img.naturalWidth, s = W / 1254;
-  const c = document.createElement('canvas'); c.width = W; c.height = img.naturalHeight;
+  // Draw at a smaller size (max 760px wide) — big canvases crash iPhones
+  const OUT = Math.min(1, 760 / W);
+  const c = document.createElement('canvas'); c.width = Math.round(W * OUT); c.height = Math.round(img.naturalHeight * OUT);
   const g = c.getContext('2d');
+  g.scale(OUT, OUT);
   g.drawImage(img, 0, 0);
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   const cx = 627 * s;
@@ -9099,7 +9102,9 @@ window.drawBdayCard = async function (baseSrc, name, nameKn) {
   // Footer
   line('ಶ್ರೀ ಮಹಾಗಣಪತಿ ಸೇವಾ ಸಂಘ (ರಿ.), ಕಡ್ಲೆ', 1163, '800 {px} ' + KN, 44, '#1E2B6E', 650);
   line('ಶ್ರೀ ಗಣೇಶನ ಅನುಗ್ರಹ ಸದಾ ನಿಮ್ಮೊಂದಿಗಿರಲಿ 🙏', 1212, '600 {px} ' + KN, 32, '#1E2B6E', 620);
-  return c.toDataURL('image/jpeg', 0.9);
+  const out = c.toDataURL('image/jpeg', 0.86);
+  c.width = c.height = 0;   // free the canvas memory right away (important on iPhone)
+  return out;
 };
 
 // ---- Festival greeting cards: drawn on the phone (correct Kannada via Noto Sans Kannada) ----
@@ -9157,8 +9162,9 @@ window.drawFestivalCard = async function (key, year) {
   const f = FESTIVALS[key]; if (!f) throw new Error('unknown festival');
   const KN = '"Noto Sans Kannada", "Tunga", sans-serif', SERIF = 'Georgia, "Times New Roman", "Noto Serif", serif';
   try { await Promise.all([document.fonts.load('900 60px "Noto Sans Kannada"', 'ಹಬ್ಬ'), document.fonts.load('700 30px "Noto Sans Kannada"', 'ಸಂಘ')]); } catch (e) {}
-  const W = 1080, c = document.createElement('canvas'); c.width = W; c.height = W;
+  const W = 1080, OUTPX = 720, c = document.createElement('canvas'); c.width = OUTPX; c.height = OUTPX;   // drawn in 1080 units, saved at 720px (lighter for iPhones)
   const g = c.getContext('2d'), th = f.th, cx = W / 2;
+  g.scale(OUTPX / W, OUTPX / W);
   // background
   const bg = g.createRadialGradient(cx, W * 0.42, 60, cx, W * 0.5, W * 0.78);
   bg.addColorStop(0, th.bg[0]); bg.addColorStop(1, th.bg[1]);
@@ -9223,7 +9229,9 @@ window.drawFestivalCard = async function (key, year) {
   g.strokeStyle = th.band; g.lineWidth = 2; roundRect(g, 120, 900, W - 240, 120, 22); g.stroke();
   txt('ಶ್ರೀ ಮಹಾಗಣಪತಿ ಸೇವಾ ಸಂಘ (ರಿ.), ಕಡ್ಲೆ', 952, '800 {px} ' + KN, 38, th.ink, 780);
   txt('Shree Mahaganapati Seva Sangha (R.), Kadle, Kumta', 996, '600 {px} Inter, Arial, sans-serif', 24, th.sub || th.ink, 780);
-  return c.toDataURL('image/jpeg', 0.9);
+  const out = c.toDataURL('image/jpeg', 0.86);
+  c.width = c.height = 0;   // free the canvas memory right away (important on iPhone)
+  return out;
 };
 function isDark(hex) { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 < 128; }
 function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
@@ -9458,37 +9466,46 @@ const _bdayCache = {};
 function annImgTag(a, style) {
   if (a.festival && FESTIVALS[a.festival]) {
     const fk = a.festival + '|' + festYearOf(a);
-    return `<img class="fest-img" ${_festCache[fk] ? 'data-done="1"' : ''} data-f="${a.festival}" data-y="${festYearOf(a)}" src="${_festCache[fk] || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='}" style="${style};aspect-ratio:1/1;background:#f3ead7;" alt="Festival greeting">`;
+    return `<img class="fest-img" loading="lazy" decoding="async" ${_festCache[fk] ? 'data-done="1"' : ''} data-f="${a.festival}" data-y="${festYearOf(a)}" src="${_festCache[fk] || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='}" style="${style};aspect-ratio:1/1;background:#f3ead7;" alt="Festival greeting">`;
   }
   if (a.auto === 'birthday' && (a.bdayName || a.bdayNameKn)) {
     const key = (a.id || '') + '|' + (a.bdayName || '') + '|' + (a.bdayNameKn || '');
     const src = _bdayCache[key] || a.image;
-    return `<img class="bday-img" ${_bdayCache[key] ? 'data-done="1"' : ''} data-key="${encodeURIComponent(key)}" data-n="${encodeURIComponent(a.bdayName || '')}" data-k="${encodeURIComponent(a.bdayNameKn || '')}" src="${src}" style="${style}" alt="Birthday card">`;
+    return `<img class="bday-img" loading="lazy" decoding="async" ${_bdayCache[key] ? 'data-done="1"' : ''} data-key="${encodeURIComponent(key)}" data-n="${encodeURIComponent(a.bdayName || '')}" data-k="${encodeURIComponent(a.bdayNameKn || '')}" src="${src}" style="${style}" alt="Birthday card">`;
   }
-  return `<img src="${a.image}" style="${style}" alt="">`;
+  return `<img src="${a.image}" loading="lazy" decoding="async" style="${style}" alt="">`;
 }
 window.annImgTag = annImgTag;
-async function composeBdayImgs() {
-  const imgs = document.querySelectorAll('img.bday-img:not([data-done])');
-  for (const el of imgs) {
-    el.setAttribute('data-done', '1');
-    const key = decodeURIComponent(el.dataset.key);
-    try {
+// Greeting cards are drawn only when they come on screen, one at a time (saves memory on iPhone)
+let _cardQ = Promise.resolve();
+async function composeCard(el) {
+  if (el.getAttribute('data-done')) return;
+  el.setAttribute('data-done', '1');
+  try {
+    if (el.classList.contains('fest-img')) {
+      const fk = el.dataset.f + '|' + el.dataset.y;
+      if (!_festCache[fk]) _festCache[fk] = await window.drawFestivalCard(el.dataset.f, Number(el.dataset.y));
+      el.src = _festCache[fk];
+    } else {
+      const key = decodeURIComponent(el.dataset.key);
       if (!_bdayCache[key]) _bdayCache[key] = await window.drawBdayCard(el.src, decodeURIComponent(el.dataset.n), decodeURIComponent(el.dataset.k));
       el.src = _bdayCache[key];
-    } catch (e) { console.warn('birthday card', e); }
-  }
+    }
+  } catch (e) { console.warn('greeting card', e); }
 }
-async function composeFestImgs() {
-  for (const el of document.querySelectorAll('img.fest-img:not([data-done])')) {
-    el.setAttribute('data-done', '1');
-    const fk = el.dataset.f + '|' + el.dataset.y;
-    try { if (!_festCache[fk]) _festCache[fk] = await window.drawFestivalCard(el.dataset.f, Number(el.dataset.y)); el.src = _festCache[fk]; } catch (e) { console.warn('festival card', e); }
-  }
+const _cardIO = ('IntersectionObserver' in window) ? new IntersectionObserver(entries => {
+  entries.forEach(en => { if (en.isIntersecting) { _cardIO.unobserve(en.target); _cardQ = _cardQ.then(() => composeCard(en.target)); } });
+}, { rootMargin: '400px 0px' }) : null;
+function watchCards() {
+  document.querySelectorAll('img.bday-img:not([data-done]):not([data-obs]), img.fest-img:not([data-done]):not([data-obs])').forEach(el => {
+    el.setAttribute('data-obs', '1');
+    if (_cardIO) _cardIO.observe(el); else _cardQ = _cardQ.then(() => composeCard(el));
+  });
 }
-new MutationObserver(() => { if (document.querySelector('img.fest-img:not([data-done])')) composeFestImgs(); })
-  .observe(document.documentElement, { childList: true, subtree: true });
-new MutationObserver(() => { if (document.querySelector('img.bday-img:not([data-done])')) composeBdayImgs(); })
+async function composeBdayImgs() { watchCards(); }
+async function composeFestImgs() { watchCards(); }
+let _cardMoT = 0;
+new MutationObserver(() => { clearTimeout(_cardMoT); _cardMoT = setTimeout(watchCards, 80); })
   .observe(document.documentElement, { childList: true, subtree: true });
 
 function renderHomeAnn(items) {
